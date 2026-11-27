@@ -1,0 +1,493 @@
+"""Cadê Meu Pet — robô de publicação.
+
+Roda a cada poucos minutos no GitHub Actions:
+1. Lê os cliques de aprovação no Telegram.
+2. Busca respostas novas do formulário no Tally.
+3. Pede aprovação no Telegram (prévia da arte + legenda).
+4. Publica no Instagram o que foi aprovado (carrossel ou story).
+Estado fica em state.json (sem telefone, sem dados sensíveis).
+"""
+import io
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+import requests
+from PIL import Image, ImageFilter, ImageEnhance, ImageOps
+
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+except Exception:
+    pass
+
+import render
+
+BASE = pathlib.Path(__file__).parent
+STATE_FILE = BASE / "state.json"
+MEDIA = BASE / "media"
+WORK = BASE / "work"
+
+TG = os.environ["TELEGRAM_TOKEN"]
+TALLY = os.environ["TALLY_API_KEY"]
+IG_TOKEN = os.environ["IG_TOKEN"]
+FORM_ID = os.environ.get("TALLY_FORM_ID", "Kp1oLD")
+IG_USER = os.environ.get("IG_USER_ID", "17841460628568656")
+LOCATION_ID = os.environ.get("IG_LOCATION_ID", "").strip()
+REPO = os.environ.get("GITHUB_REPOSITORY", "cademeupetbtu/cademeupet-bot")
+GRAPH = "https://graph.facebook.com/v25.0"
+
+# ids das perguntas do formulário no Tally
+Q = {
+    "tipo": "oKydYP", "fotos": "GXzDaZ", "nome": "OdzYKR", "especie": "Vv0YXg",
+    "onde": "Pv6YLV", "quando": "EvXDe4", "como": "rG6LRN", "insta": "4A8vYX",
+    "whats": "j5yWra", "cartaz": "21evYj",
+    "v_nome": "ZvNYAo", "v_insta": "NM6Yxl", "v_foto": "qodWqG",
+}
+
+
+# ---------------------------------------------------------------- utilidades
+def log(*a):
+    print(*a, flush=True)
+
+
+def load_state():
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text())
+    return {}
+
+
+def save_state(st):
+    STATE_FILE.write_text(json.dumps(st, ensure_ascii=False, indent=1, sort_keys=True))
+
+
+def git_commit_push(msg):
+    subprocess.run(["git", "add", "-A", "state.json", "media"], check=True)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
+        return None
+    subprocess.run(["git", "commit", "-q", "-m", msg], check=True)
+    for _ in range(3):
+        if subprocess.run(["git", "push", "-q"]).returncode == 0:
+            break
+        subprocess.run(["git", "pull", "-q", "--rebase"], check=False)
+    return subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+
+
+def norm_insta(s):
+    s = (s or "").strip().lower()
+    s = re.sub(r"^https?://(www\.)?instagram\.com/", "", s).strip("/")
+    return s.lstrip("@").split("?")[0].strip()
+
+
+def fmt_data(s):
+    try:
+        return datetime.strptime(s[:10], "%Y-%m-%d").strftime("%d/%m")
+    except Exception:
+        return s or ""
+
+
+# ---------------------------------------------------------------- telegram
+def tg(method, files=None, **params):
+    for k, v in list(params.items()):
+        if isinstance(v, (dict, list)):
+            params[k] = json.dumps(v, ensure_ascii=False)
+    r = requests.post(f"https://api.telegram.org/bot{TG}/{method}", data=params, files=files, timeout=60)
+    j = r.json()
+    if not j.get("ok"):
+        log("telegram erro", method, j)
+    return j.get("result")
+
+
+def tg_text(chat, text, buttons=None):
+    p = {"chat_id": chat, "text": text, "disable_web_page_preview": True}
+    if buttons:
+        p["reply_markup"] = {"inline_keyboard": buttons}
+    return tg("sendMessage", **p)
+
+
+def tg_photos(chat, paths, caption=None):
+    paths = [p for p in paths if p][:10]
+    if len(paths) == 1:
+        with open(paths[0], "rb") as f:
+            return tg("sendPhoto", files={"photo": f}, chat_id=chat, caption=caption or "")
+    files, media = {}, []
+    for i, p in enumerate(paths):
+        files[f"f{i}"] = open(p, "rb")
+        media.append({"type": "photo", "media": f"attach://f{i}"})
+    if caption:
+        media[0]["caption"] = caption
+    try:
+        return tg("sendMediaGroup", files=files, chat_id=chat, media=media)
+    finally:
+        for f in files.values():
+            f.close()
+
+
+def tg_drop_buttons(chat, msg_id, note=None):
+    if not msg_id:
+        return
+    tg("editMessageReplyMarkup", chat_id=chat, message_id=msg_id, reply_markup={"inline_keyboard": []})
+    if note:
+        tg("sendMessage", chat_id=chat, text=note, reply_to_message_id=msg_id, disable_web_page_preview=True)
+
+
+# ---------------------------------------------------------------- tally
+def tally_submissions():
+    out, page = [], 1
+    while True:
+        r = requests.get(
+            f"https://api.tally.so/forms/{FORM_ID}/submissions",
+            params={"filter": "completed", "page": page, "limit": 100},
+            headers={"Authorization": f"Bearer {TALLY}"}, timeout=60)
+        r.raise_for_status()
+        j = r.json()
+        out += j.get("submissions", [])
+        if not j.get("hasMore"):
+            return out
+        page += 1
+
+
+def answers(sub):
+    a = {}
+    for resp in sub.get("responses", []):
+        a[resp.get("questionId")] = resp.get("answer")
+    def txt(key):
+        v = a.get(Q[key])
+        if isinstance(v, list):
+            v = ", ".join(str(x) for x in v if not isinstance(x, dict))
+        return (v or "").strip() if isinstance(v, str) else (str(v) if v else "")
+    def files(key):
+        v = a.get(Q[key]) or []
+        return [f.get("url") for f in v if isinstance(f, dict) and f.get("url")]
+    tipo_raw = txt("tipo").lower()
+    tipo = "voltou" if "voltou" in tipo_raw else ("encontrado" if "encontrei" in tipo_raw else "desaparecido")
+    return {
+        "tipo": tipo, "fotos": files("fotos"), "nome": txt("nome"), "especie": txt("especie") or "Animal",
+        "onde": txt("onde"), "quando": txt("quando"), "como": txt("como"), "insta": norm_insta(txt("insta")),
+        "whats": txt("whats"), "cartaz": txt("cartaz"),
+        "v_nome": txt("v_nome"), "v_insta": norm_insta(txt("v_insta")), "v_foto": files("v_foto"),
+    }
+
+
+# ---------------------------------------------------------------- imagens
+def baixar(url, dest):
+    r = requests.get(url, timeout=120)
+    r.raise_for_status()
+    im = Image.open(io.BytesIO(r.content))
+    im = ImageOps.exif_transpose(im).convert("RGB")
+    im.thumbnail((2000, 2000))
+    im.save(dest, "JPEG", quality=92)
+    return dest
+
+
+def foto_4x5(src, dest):
+    """Foto inteira dentro de 1080x1350, com fundo desfocado da própria foto."""
+    im = Image.open(src).convert("RGB")
+    W, H = 1080, 1350
+    bg = ImageOps.fit(im, (W, H)).filter(ImageFilter.GaussianBlur(40))
+    bg = ImageEnhance.Brightness(bg).enhance(0.7)
+    fg = im.copy()
+    fg.thumbnail((W, H))
+    bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
+    bg.save(dest, "JPEG", quality=92)
+    return dest
+
+
+def png_to_jpg(src, dest):
+    Image.open(src).convert("RGB").save(dest, "JPEG", quality=93)
+    return dest
+
+
+def preparar_fotos(sid, urls):
+    d = WORK / sid
+    d.mkdir(parents=True, exist_ok=True)
+    out = []
+    for i, u in enumerate(urls[:5]):
+        p = d / f"orig_{i}.jpg"
+        if not p.exists():
+            try:
+                baixar(u, p)
+            except Exception as e:
+                log("falha ao baixar foto", sid, i, e)
+                continue
+        out.append(p)
+    return out
+
+
+def arte_feed(sid, ans, fotos, capa):
+    d = WORK / sid
+    png = d / f"arte_{capa}.png"
+    render.render_feed({
+        "tipo": ans["tipo"], "nome": ans["nome"] or ans["especie"], "especie": ans["especie"],
+        "bairro": ans["onde"][:40], "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
+    }, fotos[capa], png)
+    return png_to_jpg(png, d / f"arte_{capa}.jpg")
+
+
+# ---------------------------------------------------------------- legenda
+def legenda(ans):
+    if ans["tipo"] == "desaparecido":
+        linhas = ["[DESAPARECIDO]", (ans["nome"] or ans["especie"]).upper()]
+    else:
+        linhas = ["[ENCONTRADO SEM TUTOR]", ans["especie"].upper()]
+    if ans["como"]:
+        linhas += ["", f"({ans['como'][:1500]})"]
+    linhas += ["", f"📍 {ans['onde']}", f"📅 {fmt_data(ans['quando'])}"]
+    contato = f"@{ans['insta']}" if ans["insta"] else "o direct do @cademeupetbtu"
+    linhas += ["", ("Viu esse pet? Fale com " if ans["tipo"] == "desaparecido" else "É seu ou sabe de quem é? Fale com ") + contato]
+    linhas += ["", "Compartilhe pra ajudar! 🧡", "#Botucatu #PetPerdido #CadeMeuPet"]
+    return "\n".join(linhas)[:2150]
+
+
+# ---------------------------------------------------------------- instagram
+def ig_post(path, **params):
+    params["access_token"] = IG_TOKEN
+    r = requests.post(f"{GRAPH}/{path}", data=params, timeout=120)
+    j = r.json()
+    if "error" in j:
+        raise RuntimeError(f"Instagram: {j['error'].get('message')}")
+    return j
+
+
+def ig_get(path, **params):
+    params["access_token"] = IG_TOKEN
+    return requests.get(f"{GRAPH}/{path}", params=params, timeout=60).json()
+
+
+def ig_wait(cid):
+    for _ in range(30):
+        s = ig_get(cid, fields="status_code").get("status_code")
+        if s == "FINISHED":
+            return
+        if s in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"Instagram recusou a imagem ({s})")
+        time.sleep(4)
+    raise RuntimeError("Instagram demorou demais pra processar")
+
+
+def url_publica(sha, rel):
+    return f"https://cdn.jsdelivr.net/gh/{REPO}@{sha}/{rel}"
+
+
+def publicar_carrossel(sha, rels, caption):
+    filhos = []
+    for rel in rels:
+        c = ig_post(f"{IG_USER}/media", image_url=url_publica(sha, rel), is_carousel_item="true")["id"]
+        filhos.append(c)
+    for c in filhos:
+        ig_wait(c)
+    p = {"media_type": "CAROUSEL", "children": ",".join(filhos), "caption": caption}
+    if LOCATION_ID:
+        p["location_id"] = LOCATION_ID
+    cid = ig_post(f"{IG_USER}/media", **p)["id"]
+    ig_wait(cid)
+    mid = ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+    return mid, ig_get(mid, fields="permalink").get("permalink", "")
+
+
+def publicar_story(sha, rel):
+    cid = ig_post(f"{IG_USER}/media", image_url=url_publica(sha, rel), media_type="STORIES")["id"]
+    ig_wait(cid)
+    return ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+
+
+# ---------------------------------------------------------------- fluxos
+def enviar_previa(st, chat, sid, ans):
+    caso = st["casos"][sid]
+    fotos = preparar_fotos(sid, ans["fotos"])
+    if not fotos:
+        tg_text(chat, f"⚠️ Pedido {sid}: não consegui baixar as fotos. Confira no Tally.")
+        caso["status"] = "erro"
+        return
+    capa = caso.get("capa", 0) % len(fotos)
+    arte = arte_feed(sid, ans, fotos, capa)
+    tg_photos(chat, [arte] + fotos[:9])
+    tipo = "🔴 DESAPARECIDO" if ans["tipo"] == "desaparecido" else "🟢 ENCONTRADO SEM TUTOR"
+    info = (f"{tipo}  •  pedido {sid}\n"
+            f"WhatsApp: {ans['whats'] or '—'} (cartaz: {ans['cartaz'] or '—'})\n\n"
+            f"LEGENDA:\n{legenda(ans)}")
+    botoes = [[{"text": "✅ Publicar", "callback_data": f"a:{sid}"},
+               {"text": "❌ Recusar", "callback_data": f"r:{sid}"}]]
+    if len(fotos) > 1:
+        botoes.append([{"text": f"🔄 Trocar capa ({capa + 1}/{len(fotos)})", "callback_data": f"c:{sid}"}])
+    m = tg_text(chat, info, botoes)
+    caso["msg"] = m and m.get("message_id")
+    caso["status"] = "aguardando"
+
+
+def aprovar_post(st, chat, sid, ans):
+    caso = st["casos"][sid]
+    fotos = preparar_fotos(sid, ans["fotos"])
+    capa = caso.get("capa", 0) % len(fotos)
+    arte = arte_feed(sid, ans, fotos, capa)
+    pasta = MEDIA / sid
+    pasta.mkdir(parents=True, exist_ok=True)
+    rels = []
+    destino = pasta / "0_arte.jpg"
+    destino.write_bytes(arte.read_bytes())
+    rels.append(f"media/{sid}/0_arte.jpg")
+    for i, f in enumerate(fotos):
+        foto_4x5(f, pasta / f"{i + 1}_foto.jpg")
+        rels.append(f"media/{sid}/{i + 1}_foto.jpg")
+    (pasta / "capa.jpg").write_bytes(fotos[capa].read_bytes())
+    sha = git_commit_push(f"midia do pedido {sid}")
+    time.sleep(5)
+    mid, link = publicar_carrossel(sha, rels, legenda(ans))
+    caso.update(status="publicado", ig=mid, link=link, nome=ans["nome"], especie=ans["especie"],
+                insta=ans["insta"], tipo=ans["tipo"], em=datetime.now(timezone.utc).isoformat()[:10])
+    tg_drop_buttons(chat, caso.get("msg"), f"✅ Publicado: {link}")
+
+
+def achar_caso(st, ans):
+    alvo_i, alvo_n = ans["v_insta"], ans["v_nome"].strip().lower()
+    cands = [(k, c) for k, c in st["casos"].items() if c.get("status") == "publicado" and c.get("tipo") == "desaparecido"]
+    for k, c in sorted(cands, key=lambda kc: kc[1].get("em", ""), reverse=True):
+        if alvo_i and c.get("insta") == alvo_i and (not alvo_n or alvo_n in (c.get("nome") or "").lower() or not c.get("nome")):
+            return k
+    for k, c in sorted(cands, key=lambda kc: kc[1].get("em", ""), reverse=True):
+        if alvo_i and c.get("insta") == alvo_i:
+            return k
+    return None
+
+
+def montar_story(st, sid, ans, alvo):
+    d = WORK / sid
+    d.mkdir(parents=True, exist_ok=True)
+    foto = None
+    if ans["v_foto"]:
+        try:
+            foto = baixar(ans["v_foto"][0], d / "casa.jpg")
+        except Exception as e:
+            log("foto voltou falhou", e)
+    if not foto:
+        foto = MEDIA / alvo / "capa.jpg"
+    c = st["casos"][alvo]
+    png = d / "story.png"
+    render.render_story_encontrado({"nome": ans["v_nome"] or c.get("nome"), "especie": c.get("especie", "")}, foto, png)
+    return png_to_jpg(png, d / "story.jpg")
+
+
+def enviar_previa_voltou(st, chat, sid, ans):
+    caso = st["casos"][sid]
+    alvo = achar_caso(st, ans)
+    if not alvo:
+        tg_text(chat, f"💛 Aviso de pet que voltou pra casa: {ans['v_nome'] or '?'} (@{ans['v_insta'] or '?'}).\n"
+                      f"Não achei o post correspondente. Confira manualmente.")
+        caso["status"] = "sem_post"
+        return
+    caso["alvo"] = alvo
+    tg_photos(chat, [montar_story(st, sid, ans, alvo)])
+    link = st["casos"][alvo].get("link", "")
+    m = tg_text(chat, f"💛 VOLTOU PRA CASA  •  pedido {sid}\nPost original: {link}\nPublicar o story?",
+                [[{"text": "✅ Publicar story", "callback_data": f"a:{sid}"},
+                  {"text": "❌ Recusar", "callback_data": f"r:{sid}"}]])
+    caso["msg"] = m and m.get("message_id")
+    caso["status"] = "aguardando"
+
+
+def aprovar_voltou(st, chat, sid, ans):
+    caso = st["casos"][sid]
+    jpg = montar_story(st, sid, ans, caso["alvo"])
+    pasta = MEDIA / sid
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "story.jpg").write_bytes(jpg.read_bytes())
+    sha = git_commit_push(f"story do pedido {sid}")
+    time.sleep(5)
+    publicar_story(sha, f"media/{sid}/story.jpg")
+    alvo = st["casos"].get(caso["alvo"], {})
+    alvo["status"] = "solucionado"
+    caso["status"] = "publicado"
+    tg_drop_buttons(chat, caso.get("msg"),
+                    "✅ Story publicado!\nFalta só você: adicionar o story ao destaque Solucionados "
+                    f"e arquivar o post original: {alvo.get('link', '')}")
+
+
+# ---------------------------------------------------------------- principal
+def main():
+    st = load_state()
+    st.setdefault("casos", {})
+    chat = os.environ.get("TELEGRAM_CHAT_ID") or st.get("chat")
+
+    # 1) cliques e mensagens no Telegram
+    ups = tg("getUpdates", offset=st.get("offset", 0), timeout=0) or []
+    acoes = []
+    for u in ups:
+        st["offset"] = u["update_id"] + 1
+        if "message" in u:
+            cid = u["message"]["chat"]["id"]
+            if not chat:
+                chat = cid
+                st["chat"] = cid
+                tg_text(chat, "Oi! Sou o robô do Cadê Meu Pet. Vou te mandar aqui os pedidos para aprovar. 🧡")
+        cq = u.get("callback_query")
+        if cq and chat and cq["message"]["chat"]["id"] == chat:
+            tg("answerCallbackQuery", callback_query_id=cq["id"])
+            acoes.append(cq.get("data", ""))
+    if not chat:
+        log("Sem chat do Telegram ainda: mande uma mensagem pro bot.")
+        save_state(st)
+        return
+
+    subs = {s["id"]: s for s in tally_submissions()}
+
+    for acao in acoes:
+        tipo, _, sid = acao.partition(":")
+        caso = st["casos"].get(sid)
+        if not caso or caso.get("status") != "aguardando" or sid not in subs:
+            continue
+        ans = answers(subs[sid])
+        try:
+            if tipo == "r":
+                caso["status"] = "recusado"
+                tg_drop_buttons(chat, caso.get("msg"), "❌ Recusado. Não vai ser publicado.")
+            elif tipo == "c":
+                caso["capa"] = caso.get("capa", 0) + 1
+                tg_drop_buttons(chat, caso.get("msg"))
+                enviar_previa(st, chat, sid, ans)
+            elif tipo == "a":
+                tg("sendMessage", chat_id=chat, text="⏳ Publicando...", reply_to_message_id=caso.get("msg"))
+                if ans["tipo"] == "voltou":
+                    aprovar_voltou(st, chat, sid, ans)
+                else:
+                    aprovar_post(st, chat, sid, ans)
+        except Exception as e:
+            log("erro", sid, e)
+            tg_text(chat, f"⚠️ Erro no pedido {sid}: {e}\nOs botões continuam valendo, tente de novo depois.")
+        save_state(st)
+
+    # 2) pedidos novos
+    for sid, sub in sorted(subs.items(), key=lambda kv: kv[1].get("submittedAt", "")):
+        if sid in st["casos"]:
+            continue
+        st["casos"][sid] = {"status": "novo"}
+        ans = answers(sub)
+        try:
+            if ans["tipo"] == "voltou":
+                enviar_previa_voltou(st, chat, sid, ans)
+            else:
+                enviar_previa(st, chat, sid, ans)
+        except Exception as e:
+            log("erro previa", sid, e)
+            st["casos"][sid] = {"status": "erro"}
+            tg_text(chat, f"⚠️ Não consegui montar o pedido {sid}: {e}")
+        save_state(st)
+
+    # 3) manter o agendamento vivo (GitHub pausa após 60 dias sem commits)
+    hoje = datetime.now(timezone.utc).strftime("%Y-%m")
+    if st.get("vivo") != hoje:
+        st["vivo"] = hoje
+    save_state(st)
+    git_commit_push("atualiza estado")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        log("falha geral:", e)
+        sys.exit(1)
