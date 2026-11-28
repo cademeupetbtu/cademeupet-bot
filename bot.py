@@ -192,8 +192,8 @@ def foto_4x5(src, dest):
     W, H = 1080, 1350
     bg = ImageOps.fit(im, (W, H)).filter(ImageFilter.GaussianBlur(40))
     bg = ImageEnhance.Brightness(bg).enhance(0.7)
-    fg = im.copy()
-    fg.thumbnail((W, H))
+    esc = min(W / im.width, H / im.height)
+    fg = im.resize((max(1, round(im.width * esc)), max(1, round(im.height * esc))), Image.LANCZOS)
     bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
     bg.save(dest, "JPEG", quality=92)
     return dest
