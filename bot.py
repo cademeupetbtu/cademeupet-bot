@@ -289,13 +289,13 @@ def ig_get(path, **params):
     return requests.get(f"{GRAPH}/{path}", params=params, timeout=60).json()
 
 
-def ig_wait(cid):
-    for _ in range(30):
+def ig_wait(cid, tentativas=30):
+    for _ in range(tentativas):
         s = ig_get(cid, fields="status_code").get("status_code")
         if s == "FINISHED":
             return
         if s in ("ERROR", "EXPIRED"):
-            raise RuntimeError(f"Instagram recusou a imagem ({s})")
+            raise RuntimeError(f"Instagram recusou a midia ({s})")
         time.sleep(4)
     raise RuntimeError("Instagram demorou demais pra processar")
 
@@ -328,6 +328,21 @@ def publicar_carrossel(sha, rels, caption):
 def publicar_story(sha, rel):
     cid = ig_post(f"{IG_USER}/media", image_url=url_publica(sha, rel), media_type="STORIES")["id"]
     ig_wait(cid)
+    return ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+
+
+def publicar_reel(sha, rel, caption):
+    """Reel so na aba Reels (share_to_feed=false); audio ja vai dentro do mp4."""
+    cid = ig_post(f"{IG_USER}/media", video_url=url_publica(sha, rel), media_type="REELS",
+                  caption=caption, share_to_feed="false")["id"]
+    ig_wait(cid, 75)
+    mid = ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+    return mid, ig_get(mid, fields="permalink").get("permalink", "")
+
+
+def publicar_story_video(sha, rel):
+    cid = ig_post(f"{IG_USER}/media", video_url=url_publica(sha, rel), media_type="STORIES")["id"]
+    ig_wait(cid, 75)
     return ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
 
 
@@ -586,7 +601,11 @@ def processar_agenda(st, chat):
                 continue
         try:
             sha = sha or subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
-            if item["tipo"] == "story":
+            if item["tipo"] == "reel":
+                mid, link = publicar_reel(sha, item["video"], item.get("legenda", ""))
+            elif item["tipo"] == "story_video":
+                mid, link = publicar_story_video(sha, item["video"]), ""
+            elif item["tipo"] == "story":
                 mid, link = publicar_story(sha, item["imgs"][0]), ""
             else:
                 mid, link = publicar_carrossel(sha, item["imgs"], item.get("legenda", ""))
