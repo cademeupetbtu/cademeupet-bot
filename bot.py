@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import requests
 from PIL import ImageDraw, Image, ImageFilter, ImageEnhance, ImageOps
@@ -458,6 +458,110 @@ def aprovar_voltou(st, chat, sid, ans):
                     f"e arquivar o post original: {alvo.get('link', '')}")
 
 
+# ---------------------------------------------------------------- reposts e resolução
+FUSO = timezone(timedelta(hours=-3))  # Brasília (sem horário de verão)
+
+
+def nome_caso(c):
+    return (c.get("nome") or c.get("especie") or "pet").strip().title()
+
+
+def processar_reposts(st, chat):
+    """Repost semanal automático (story) dos casos em aberto, até 60 dias. Só entre 9h e 20h."""
+    agora = datetime.now(FUSO)
+    if not (9 <= agora.hour < 20):
+        return
+    hoje = agora.date()
+    feitos, sha = 0, None
+    for sid, c in st["casos"].items():
+        if feitos >= 3:
+            break
+        if c.get("status") != "publicado" or not c.get("em"):
+            continue
+        rel = f"media/{sid}/story_novo.jpg"
+        if not (BASE / rel).exists():
+            continue
+        desde = date.fromisoformat(c["em"])
+        if (hoje - desde).days > 60:
+            c["status"] = "encerrado"
+            tg_text(chat, f"⏹ {nome_caso(c)}: 60 dias sem resolução, parei de repostar. Post: {c.get('link', '')}")
+            continue
+        ref = date.fromisoformat(c["repost_em"]) if c.get("repost_em") else desde
+        if (hoje - ref).days < 7:
+            continue
+        try:
+            sha = sha or subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+            publicar_story(sha, rel)
+        except Exception as e:
+            log("erro repost", sid, e)
+            continue
+        c["repost_em"] = hoje.isoformat()
+        c["reposts"] = c.get("reposts", 0) + 1
+        m = tg_text(chat, f"🔁 Repost automático: {nome_caso(c)} (repost {c['reposts']}).\nPost: {c.get('link', '')}\n"
+                          "Se já voltou pra casa, toque abaixo.",
+                    [[{"text": "🎉 Voltou pra casa", "callback_data": f"v:{sid}"},
+                      {"text": "⏹ Encerrar", "callback_data": f"e:{sid}"}]])
+        c["msg_repost"] = m and m.get("message_id")
+        feitos += 1
+        save_state(st)
+
+
+def voltou_automatico(st, chat, sid):
+    """Story 'Voltou pra casa!' com a foto original do caso, sem precisar do formulário."""
+    c = st["casos"][sid]
+    d = WORK / sid
+    d.mkdir(parents=True, exist_ok=True)
+    png = d / "story_voltou.png"
+    render.render_story_encontrado({"nome": c.get("nome") or c.get("especie"), "especie": c.get("especie", "")},
+                                   MEDIA / sid / "capa.jpg", png)
+    jpg = png_to_jpg(png, d / "story_voltou.jpg")
+    (MEDIA / sid / "story_voltou.jpg").write_bytes(jpg.read_bytes())
+    sha = git_commit_push(f"story voltou do caso {sid}") or subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+    time.sleep(5)
+    publicar_story(sha, f"media/{sid}/story_voltou.jpg")
+    c["status"] = "solucionado"
+    tg_photos(chat, [jpg])
+    tg_drop_buttons(chat, c.get("msg_repost"),
+                    "✅ Story 'Voltou pra casa!' publicado!\nFalta só você: adicionar o story ao destaque Solucionados "
+                    f"e arquivar o post original: {c.get('link', '')}")
+
+
+def acao_caso(st, chat, tipo, sid):
+    c = st["casos"].get(sid)
+    if not c or c.get("status") != "publicado":
+        tg_text(chat, "Esse caso já foi tratado ou não está mais em aberto.")
+        return
+    if tipo == "e":
+        c["status"] = "encerrado"
+        tg_drop_buttons(chat, c.get("msg_repost"), f"⏹ {nome_caso(c)}: encerrado. Sem mais reposts.")
+    else:
+        voltou_automatico(st, chat, sid)
+
+
+def comando(st, chat, txt):
+    """/voltou <nome ou @insta>  |  /encerrar <nome ou @insta>  (sem nome: lista os casos em aberto)"""
+    cmd, _, termo = txt.partition(" ")
+    tipo = "v" if cmd.lower().startswith("/voltou") else "e"
+    termo = termo.strip().lower().lstrip("@")
+    abertos = [(k, c) for k, c in st["casos"].items()
+               if c.get("status") == "publicado" and (MEDIA / k / "story_novo.jpg").exists()]
+    if not termo:
+        linhas = [f"• {nome_caso(c)}" + (f" (@{c['insta']})" if c.get("insta") else "") for _, c in abertos]
+        tg_text(chat, ("Casos em aberto:\n" + "\n".join(linhas) + f"\n\nUse, por exemplo: {cmd} {abertos[0][1].get('nome') or 'nome'}")
+                if abertos else "Nenhum caso em aberto no momento.")
+        return
+    achados = [(k, c) for k, c in abertos
+               if termo in (c.get("nome") or "").lower() or termo in (c.get("especie") or "").lower()
+               or termo == (c.get("insta") or "").lower()]
+    if len(achados) == 1:
+        acao_caso(st, chat, tipo, achados[0][0])
+    elif not achados:
+        tg_text(chat, f"Não achei caso em aberto com '{termo}'. Mande {cmd} sem nome pra ver a lista.")
+    else:
+        tg_text(chat, "Achei mais de um:\n" + "\n".join(f"• {nome_caso(c)}" + (f" (@{c['insta']})" if c.get("insta") else "")
+                                                          for _, c in achados) + "\nSeja mais específico.")
+
+
 # ---------------------------------------------------------------- agenda
 def processar_agenda(st, chat):
     """Publica itens avulsos de agenda.json (fixado, dicas, alertas).
@@ -503,7 +607,7 @@ def main():
 
     # 1) cliques e mensagens no Telegram
     ups = tg("getUpdates", offset=st.get("offset", 0), timeout=0) or []
-    acoes = []
+    acoes, comandos = [], []
     for u in ups:
         st["offset"] = u["update_id"] + 1
         if "message" in u:
@@ -512,6 +616,9 @@ def main():
                 chat = cid
                 st["chat"] = cid
                 tg_text(chat, "Oi! Sou o robô do Cadê Meu Pet. Vou te mandar aqui os pedidos para aprovar. 🧡")
+            txt = (u["message"].get("text") or "").strip()
+            if chat and cid == chat and txt.lower().startswith(("/voltou", "/encerrar")):
+                comandos.append(txt)
         cq = u.get("callback_query")
         if cq and chat and cq["message"]["chat"]["id"] == chat:
             tg("answerCallbackQuery", callback_query_id=cq["id"])
@@ -520,6 +627,28 @@ def main():
         log("Sem chat do Telegram ainda: mande uma mensagem pro bot.")
         save_state(st)
         return
+
+    # ações sobre casos em aberto (botões dos reposts e comandos), sem depender do formulário
+    resto = []
+    for acao in acoes:
+        t, _, s_id = acao.partition(":")
+        if t in ("v", "e"):
+            try:
+                acao_caso(st, chat, t, s_id)
+            except Exception as e:
+                log("erro acao", acao, e)
+                tg_text(chat, f"⚠️ Não consegui: {e}")
+            save_state(st)
+        else:
+            resto.append(acao)
+    acoes = resto
+    for txt in comandos:
+        try:
+            comando(st, chat, txt)
+        except Exception as e:
+            log("erro comando", txt, e)
+            tg_text(chat, f"⚠️ Não consegui: {e}")
+        save_state(st)
 
     subs = {s["id"]: s for s in tally_submissions()}
 
@@ -567,6 +696,7 @@ def main():
 
     # 2b) agenda de posts avulsos
     processar_agenda(st, chat)
+    processar_reposts(st, chat)
 
     # 3) manter o agendamento vivo (GitHub pausa após 60 dias sem commits)
     hoje = datetime.now(timezone.utc).strftime("%Y-%m")
