@@ -236,14 +236,26 @@ def preparar_fotos(sid, urls):
     return out
 
 
+def dados_arte(ans):
+    return {
+        "tipo": ans["tipo"], "nome": ans["nome"] or ans["especie"], "especie": ans["especie"],
+        "bairro": ans["onde"][:40], "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
+    }
+
+
 def arte_feed(sid, ans, fotos, capa):
     d = WORK / sid
     png = d / f"arte_{capa}.png"
-    render.render_feed({
-        "tipo": ans["tipo"], "nome": ans["nome"] or ans["especie"], "especie": ans["especie"],
-        "bairro": ans["onde"][:40], "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
-    }, fotos[capa], png)
+    render.render_feed(dados_arte(ans), fotos[capa], png)
     return png_to_jpg(png, d / f"arte_{capa}.jpg")
+
+
+def arte_story(sid, ans, fotos, capa):
+    """Versão 9:16 da arte do caso (layout próprio, área segura respeitada)."""
+    d = WORK / sid
+    png = d / f"story_caso_{capa}.png"
+    render.render_story_caso(dados_arte(ans), fotos[capa], png)
+    return png_to_jpg(png, d / f"story_caso_{capa}.jpg")
 
 
 # ---------------------------------------------------------------- legenda
@@ -359,7 +371,11 @@ def aprovar_post(st, chat, sid, ans):
         rels.append(f"media/{sid}/{i + 1}_foto.jpg")
     (pasta / "capa.jpg").write_bytes(fotos[capa].read_bytes())
     try:
-        story_do_post(arte, pasta / "story_novo.jpg", ans["tipo"])
+        try:
+            (pasta / "story_novo.jpg").write_bytes(arte_story(sid, ans, fotos, capa).read_bytes())
+        except Exception as e:
+            log("layout de story falhou, usando fundo simples:", e)
+            story_do_post(arte, pasta / "story_novo.jpg", ans["tipo"])
     except Exception as e:
         log("falha ao montar story do post", sid, e)
     sha = git_commit_push(f"midia do pedido {sid}")

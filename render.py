@@ -49,10 +49,33 @@ document.querySelectorAll('.fit').forEach(el=>{
 });
 """
 
+def papel_alto(h_css):
+    """Papel (poster.png) esticado só no miolo, mantendo as fitas dos cantos. Altura do cartão em px (largura 1022)."""
+    import io
+    from PIL import Image
+    im = Image.open(A / "poster.png").convert("RGBA")
+    alvo = round(h_css * im.width / 1022)
+    topo, base = im.crop((0, 0, im.width, 380)), im.crop((0, im.height - 380, im.width, im.height))
+    meio = im.crop((0, 380, im.width, im.height - 380)).resize((im.width, alvo - 760), Image.LANCZOS)
+    out = Image.new("RGBA", (im.width, alvo))
+    out.paste(topo, (0, 0)); out.paste(meio, (0, 380)); out.paste(base, (0, alvo - 380))
+    buf = io.BytesIO(); out.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
 def e(t):
     return html.escape(t or "")
 
-def feed_html(d, foto):
+CIRC_FEED = """<div class="c" style="width:560px;height:560px;left:-300px;top:-250px"></div>
+<div class="c" style="width:420px;height:420px;right:-230px;top:330px"></div>
+<div class="c" style="width:520px;height:520px;left:-280px;bottom:-200px"></div>
+<div class="c" style="width:600px;height:600px;right:-260px;bottom:-330px"></div>"""
+CIRC_STORY = """<div class="c" style="width:560px;height:560px;left:-300px;top:-150px"></div>
+<div class="c" style="width:420px;height:420px;right:-230px;top:520px"></div>
+<div class="c" style="width:500px;height:500px;left:-290px;top:1020px"></div>
+<div class="c" style="width:520px;height:520px;right:-250px;top:1480px"></div>
+<div class="c" style="width:460px;height:460px;left:-200px;bottom:-230px"></div>"""
+
+def feed_html(d, foto, story=False):
     desap = d["tipo"] == "desaparecido"
     tag = "DESAPARECIDO" if desap else "ENCONTRADO SEM TUTOR"
     tag_css = "background:var(--or);color:#fff" if desap else "background:var(--tq);color:var(--br)"
@@ -61,14 +84,17 @@ def feed_html(d, foto):
     pin, cal = PIN.replace("#F27A15", ic), CAL.replace("#F27A15", ic)
     titulo = d["nome"] if desap else d["especie"]
     cta = "Viu esse pet? Fale com" if desap else "É seu ou sabe de quem é? Fale com"
+    H, ch, top, fh = (1920, 1500, 210, 677) if story else (1350, 1293, 28, 470)
+    papel = papel_alto(ch) if story else b64(A / "poster.png")
+    circulos = CIRC_STORY if story else CIRC_FEED
     return f"""<html><head><style>{CSS_BASE}
-body{{width:1080px;height:1350px}}
+body{{width:1080px;height:{H}px}}
 body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
-.card{{position:absolute;left:29px;top:28px;width:1022px;height:1293px;background:url({b64(A/'poster.png')}) 0 0/100% 100% no-repeat;
+.card{{position:absolute;left:29px;top:{top}px;width:1022px;height:{ch}px;background:url({papel}) 0 0/100% 100% no-repeat;
   padding:112px 128px 109px;display:flex;flex-direction:column;align-items:center}}
 .card::before{{inset:72px 100px 81px 97px !important}}
 .tag{{{tag_css};font-family:Lilita;font-size:{64 if desap else 54}px;letter-spacing:1px;padding:10px 40px 6px;border-radius:18px;white-space:nowrap}}
-.foto{{margin-top:30px;width:766px;height:470px;border-radius:26px;overflow:hidden;background:var(--br);outline:10px solid {ac};outline-offset:-1px}}
+.foto{{margin-top:30px;width:766px;height:{fh}px;border-radius:26px;overflow:hidden;background:var(--br);outline:10px solid {ac};outline-offset:-1px}}
 .foto img{{width:100%;height:100%;object-fit:cover;object-position:center 35%}}
 .nomebox{{width:766px;text-align:center;margin-top:26px}}
 .nome{{font-family:Lilita;font-size:104px;line-height:1;display:inline-block;text-transform:uppercase}}
@@ -80,10 +106,7 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
 .c{{background:{ac} !important}}
 .lg{{height:84px;margin-top:22px}}
 </style></head><body>
-<div class="c" style="width:560px;height:560px;left:-300px;top:-250px"></div>
-<div class="c" style="width:420px;height:420px;right:-230px;top:330px"></div>
-<div class="c" style="width:520px;height:520px;left:-280px;bottom:-200px"></div>
-<div class="c" style="width:600px;height:600px;right:-260px;bottom:-330px"></div>
+{circulos}
 <div class="card">
   <div class="tag">{tag}</div>
   <div class="foto"><img src="{b64(foto)}"></div>
@@ -132,6 +155,9 @@ def _render(markup, w, h, out):
 
 def render_feed(d, foto, out):
     _render(feed_html(d, foto), 1080, 1350, out)
+
+def render_story_caso(d, foto, out):
+    _render(feed_html(d, foto, story=True), 1080, 1920, out)
 
 def render_story_encontrado(d, foto, out):
     _render(story_html(d, foto), 1080, 1920, out)
