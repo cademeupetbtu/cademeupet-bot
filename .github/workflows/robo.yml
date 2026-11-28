@@ -1,0 +1,31 @@
+name: robo
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: robo
+  cancel-in-progress: false
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: |
+          git config user.name "cademeupet-bot"
+          git config user.email "cademeupet-bot@users.noreply.github.com"
+      - run: python bot.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TALLY_API_KEY: ${{ secrets.TALLY_API_KEY }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_LOCATION_ID: ${{ vars.IG_LOCATION_ID }}
+          PW_CHANNEL: chrome
