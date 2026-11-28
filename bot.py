@@ -232,13 +232,14 @@ def arte_feed(sid, ans, fotos, capa):
 
 # ---------------------------------------------------------------- legenda
 def legenda(ans):
+    cap = lambda t: t[:1].upper() + t[1:] if t else t
     if ans["tipo"] == "desaparecido":
-        linhas = ["[DESAPARECIDO]", (ans["nome"] or ans["especie"]).upper()]
+        linhas = ["[DESAPARECIDO]", f"Nome: {cap(ans['nome']) or 'não informado'}", f"Espécie: {ans['especie']}"]
     else:
-        linhas = ["[ENCONTRADO SEM TUTOR]", ans["especie"].upper()]
+        linhas = ["[ENCONTRADO SEM TUTOR]", f"Espécie: {ans['especie']}"]
+    linhas += [f"📍 Onde: {ans['onde']}", f"📅 Quando: {fmt_data(ans['quando'])}"]
     if ans["como"]:
         linhas += ["", f"({ans['como'][:1500]})"]
-    linhas += ["", f"📍 {ans['onde']}", f"📅 {fmt_data(ans['quando'])}"]
     contato = f"@{ans['insta']}" if ans["insta"] else "o direct do @cademeupetbtu"
     linhas += ["", ("Viu esse pet? Fale com " if ans["tipo"] == "desaparecido" else "É seu ou sabe de quem é? Fale com ") + contato]
     linhas += ["", "Compartilhe pra ajudar! 🧡", "#Botucatu #PetPerdido #CadeMeuPet"]
