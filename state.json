@@ -1,5 +1,10 @@
 {
- "casos": {},
+ "casos": {
+  "DqL72X5": {
+   "msg": 10,
+   "status": "aguardando"
+  }
+ },
  "chat": 9232607820,
  "offset": 41397645,
  "vivo": "2026-11"
