@@ -283,9 +283,14 @@ def publicar_carrossel(sha, rels, caption):
     for c in filhos:
         ig_wait(c)
     p = {"media_type": "CAROUSEL", "children": ",".join(filhos), "caption": caption}
+    cid = None
     if LOCATION_ID:
-        p["location_id"] = LOCATION_ID
-    cid = ig_post(f"{IG_USER}/media", **p)["id"]
+        try:
+            cid = ig_post(f"{IG_USER}/media", location_id=LOCATION_ID, **p)["id"]
+        except Exception as e:
+            log("localização recusada, publicando sem:", e)
+    if not cid:
+        cid = ig_post(f"{IG_USER}/media", **p)["id"]
     ig_wait(cid)
     mid = ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
     return mid, ig_get(mid, fields="permalink").get("permalink", "")
