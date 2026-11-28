@@ -61,11 +61,11 @@ def feed_html(d, foto):
     return f"""<html><head><style>{CSS_BASE}
 body{{width:1080px;height:1350px}}
 body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
-.card{{position:absolute;left:29px;top:-40px;width:1022px;height:1293px;background:url({b64(A/'poster.png')}) 0 0/100% 100% no-repeat;
+.card{{position:absolute;left:29px;top:28px;width:1022px;height:1293px;background:url({b64(A/'poster.png')}) 0 0/100% 100% no-repeat;
   padding:112px 128px 109px;display:flex;flex-direction:column;align-items:center}}
 .card::before{{inset:72px 100px 81px 97px !important}}
 .tag{{{tag_css};font-family:Lilita;font-size:{64 if desap else 54}px;letter-spacing:1px;padding:10px 40px 6px;border-radius:18px;white-space:nowrap}}
-.foto{{margin-top:32px;width:766px;height:560px;border-radius:26px;overflow:hidden;background:var(--br)}}
+.foto{{margin-top:30px;width:766px;height:470px;border-radius:26px;overflow:hidden;background:var(--br)}}
 .foto img{{width:100%;height:100%;object-fit:cover;object-position:center 35%}}
 .nomebox{{width:766px;text-align:center;margin-top:26px}}
 .nome{{font-family:Lilita;font-size:104px;line-height:1;display:inline-block;text-transform:uppercase}}
@@ -74,19 +74,19 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
 .cta{{margin-top:auto;width:766px;background:var(--br);color:var(--cr);border-radius:20px;padding:20px 28px;text-align:center}}
 .cta small{{display:block;font-size:33px;font-weight:400}}
 .cta b{{font-family:Lilita;font-weight:400;font-size:60px;display:inline-block}}
-.lg{{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;height:96px}}
+.lg{{height:84px;margin-top:22px}}
 </style></head><body>
 <div class="c" style="width:560px;height:560px;left:-300px;top:-250px"></div>
 <div class="c" style="width:420px;height:420px;right:-230px;top:330px"></div>
 <div class="c" style="width:520px;height:520px;left:-280px;bottom:-200px"></div>
 <div class="c" style="width:600px;height:600px;right:-260px;bottom:-330px"></div>
-<img class="lg" src="{b64(A/'logo.png')}">
 <div class="card">
   <div class="tag">{tag}</div>
   <div class="foto"><img src="{b64(foto)}"></div>
   <div class="nomebox"><span class="nome fit">{e(titulo)}</span></div>
   <div class="info"><span>{PIN}{e(d['bairro'])}</span><span>{CAL}{e(d['data'])}</span></div>
   <div class="cta"><small>{cta}</small><div class="ctab"><b class="fit">@{e(d['contato'])}</b></div></div>
+  <img class="lg" src="{b64(A/'logo.png')}">
 </div>
 </body></html>"""
 
