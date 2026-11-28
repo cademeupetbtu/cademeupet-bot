@@ -67,7 +67,8 @@ def save_state(st):
 
 
 def git_commit_push(msg):
-    subprocess.run(["git", "add", "-A", "state.json", "media"], check=True)
+    paths = [p for p in ("state.json", "media") if (BASE / p).exists()]
+    subprocess.run(["git", "add", "-A", *paths], check=True)
     if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
         return None
     subprocess.run(["git", "commit", "-q", "-m", msg], check=True)
