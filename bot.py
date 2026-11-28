@@ -18,7 +18,7 @@ import time
 from datetime import datetime, timezone
 
 import requests
-from PIL import Image, ImageFilter, ImageEnhance, ImageOps
+from PIL import ImageDraw, Image, ImageFilter, ImageEnhance, ImageOps
 
 try:
     import pillow_heif
@@ -204,6 +204,22 @@ def png_to_jpg(src, dest):
     return dest
 
 
+def story_do_post(arte_jpg, dest, tipo):
+    """Arte do feed (1080x1350) centralizada num story 1080x1920, fundo na cor do tipo (laranja/turquesa)."""
+    im = Image.open(arte_jpg).convert("RGB")
+    W, H = 1080, 1920
+    cor = (242, 122, 21) if tipo == "desaparecido" else (38, 217, 208)
+    bg = Image.new("RGB", (W, H), cor)
+    fg = im.resize((round(im.width * 0.92), round(im.height * 0.92)), Image.LANCZOS)
+    x, y = (W - fg.width) // 2, (H - fg.height) // 2
+    sombra = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(sombra).rectangle([x, y + 14, x + fg.width, y + fg.height + 14], fill=90)
+    bg.paste((60, 30, 10), mask=sombra.filter(ImageFilter.GaussianBlur(26)))
+    bg.paste(fg, (x, y))
+    bg.save(dest, "JPEG", quality=92)
+    return dest
+
+
 def preparar_fotos(sid, urls):
     d = WORK / sid
     d.mkdir(parents=True, exist_ok=True)
@@ -342,12 +358,24 @@ def aprovar_post(st, chat, sid, ans):
         foto_4x5(f, pasta / f"{i + 1}_foto.jpg")
         rels.append(f"media/{sid}/{i + 1}_foto.jpg")
     (pasta / "capa.jpg").write_bytes(fotos[capa].read_bytes())
+    try:
+        story_do_post(arte, pasta / "story_novo.jpg", ans["tipo"])
+    except Exception as e:
+        log("falha ao montar story do post", sid, e)
     sha = git_commit_push(f"midia do pedido {sid}")
     time.sleep(5)
     mid, link = publicar_carrossel(sha, rels, legenda(ans))
     caso.update(status="publicado", ig=mid, link=link, nome=ans["nome"], especie=ans["especie"],
                 insta=ans["insta"], tipo=ans["tipo"], em=datetime.now(timezone.utc).isoformat()[:10])
-    tg_drop_buttons(chat, caso.get("msg"), f"✅ Publicado: {link}")
+    aviso = f"✅ Publicado: {link}"
+    if (pasta / "story_novo.jpg").exists():
+        try:
+            publicar_story(sha, f"media/{sid}/story_novo.jpg")
+            aviso += "\n📲 Story automático publicado também."
+        except Exception as e:
+            log("falha no story do post", sid, e)
+            aviso += f"\n⚠️ Story automático falhou: {e}"
+    tg_drop_buttons(chat, caso.get("msg"), aviso)
 
 
 def achar_caso(st, ans):
