@@ -56,6 +56,9 @@ def feed_html(d, foto):
     desap = d["tipo"] == "desaparecido"
     tag = "DESAPARECIDO" if desap else "ENCONTRADO SEM TUTOR"
     tag_css = "background:var(--or);color:#fff" if desap else "background:var(--tq);color:var(--br)"
+    ac = "#F27A15" if desap else "#26D9D0"
+    ic = "#F27A15" if desap else "#12AFA6"
+    pin, cal = PIN.replace("#F27A15", ic), CAL.replace("#F27A15", ic)
     titulo = d["nome"] if desap else d["especie"]
     cta = "Viu esse pet? Fale com" if desap else "É seu ou sabe de quem é? Fale com"
     return f"""<html><head><style>{CSS_BASE}
@@ -65,7 +68,7 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
   padding:112px 128px 109px;display:flex;flex-direction:column;align-items:center}}
 .card::before{{inset:72px 100px 81px 97px !important}}
 .tag{{{tag_css};font-family:Lilita;font-size:{64 if desap else 54}px;letter-spacing:1px;padding:10px 40px 6px;border-radius:18px;white-space:nowrap}}
-.foto{{margin-top:30px;width:766px;height:470px;border-radius:26px;overflow:hidden;background:var(--br)}}
+.foto{{margin-top:30px;width:766px;height:470px;border-radius:26px;overflow:hidden;background:var(--br);outline:10px solid {ac};outline-offset:-1px}}
 .foto img{{width:100%;height:100%;object-fit:cover;object-position:center 35%}}
 .nomebox{{width:766px;text-align:center;margin-top:26px}}
 .nome{{font-family:Lilita;font-size:104px;line-height:1;display:inline-block;text-transform:uppercase}}
@@ -73,7 +76,8 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
 .info span{{display:flex;align-items:center;gap:10px}}
 .cta{{margin-top:auto;width:766px;background:var(--br);color:var(--cr);border-radius:20px;padding:20px 28px;text-align:center}}
 .cta small{{display:block;font-size:33px;font-weight:400}}
-.cta b{{font-family:Lilita;font-weight:400;font-size:60px;display:inline-block}}
+.cta b{{font-family:Lilita;font-weight:400;font-size:60px;display:inline-block;color:{ac}}}
+.c{{background:{ac} !important}}
 .lg{{height:84px;margin-top:22px}}
 </style></head><body>
 <div class="c" style="width:560px;height:560px;left:-300px;top:-250px"></div>
@@ -84,7 +88,7 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
   <div class="tag">{tag}</div>
   <div class="foto"><img src="{b64(foto)}"></div>
   <div class="nomebox"><span class="nome fit">{e(titulo)}</span></div>
-  <div class="info"><span>{PIN}{e(d['bairro'])}</span><span>{CAL}{e(d['data'])}</span></div>
+  <div class="info"><span>{pin}{e(d['bairro'])}</span><span>{cal}{e(d['data'])}</span></div>
   <div class="cta"><small>{cta}</small><div class="ctab"><b class="fit">@{e(d['contato'])}</b></div></div>
   <img class="lg" src="{b64(A/'logo.png')}">
 </div>

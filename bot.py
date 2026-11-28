@@ -414,6 +414,43 @@ def aprovar_voltou(st, chat, sid, ans):
                     f"e arquivar o post original: {alvo.get('link', '')}")
 
 
+# ---------------------------------------------------------------- agenda
+def processar_agenda(st, chat):
+    """Publica itens avulsos de agenda.json (fixado, dicas, alertas).
+    Item: {"id", "tipo": "carrossel"|"story", "imgs": ["media/..."], "legenda", "quando" (opcional, ISO)}"""
+    arq = BASE / "agenda.json"
+    if not arq.exists():
+        return
+    feitos = st.setdefault("agenda", {})
+    agora = datetime.now(timezone.utc)
+    sha = None
+    for item in json.loads(arq.read_text()):
+        iid = item["id"]
+        reg = feitos.get(iid, {})
+        if reg.get("id") or reg.get("tentativas", 0) >= 3:
+            continue
+        quando = item.get("quando")
+        if quando:
+            dt = datetime.fromisoformat(quando)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt > agora:
+                continue
+        try:
+            sha = sha or subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+            if item["tipo"] == "story":
+                mid, link = publicar_story(sha, item["imgs"][0]), ""
+            else:
+                mid, link = publicar_carrossel(sha, item["imgs"], item.get("legenda", ""))
+            feitos[iid] = {"id": mid, "link": link, "em": agora.isoformat()}
+            tg_text(chat, f"✅ Publicado ({iid}) {link}")
+        except Exception as e:
+            log("erro agenda", iid, e)
+            feitos[iid] = {"tentativas": reg.get("tentativas", 0) + 1, "erro": str(e)}
+            tg_text(chat, f"⚠️ Erro na agenda ({iid}): {e}")
+        save_state(st)
+
+
 # ---------------------------------------------------------------- principal
 def main():
     st = load_state()
@@ -483,6 +520,9 @@ def main():
             st["casos"][sid] = {"status": "erro"}
             tg_text(chat, f"⚠️ Não consegui montar o pedido {sid}: {e}")
         save_state(st)
+
+    # 2b) agenda de posts avulsos
+    processar_agenda(st, chat)
 
     # 3) manter o agendamento vivo (GitHub pausa após 60 dias sem commits)
     hoje = datetime.now(timezone.utc).strftime("%Y-%m")
