@@ -29,11 +29,26 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 .cartaz *{margin:0;padding:0;box-sizing:border-box}
 .bloco{width:714px;text-align:center;overflow:visible}
 .fill{font-family:Anton,sans-serif;display:inline-block;white-space:nowrap;line-height:1.1;text-transform:uppercase}
-.foto{margin-top:10px;width:714px;border:7px solid #000;overflow:hidden;position:relative;background:#e6e6e6;touch-action:none;cursor:grab}
+.miolo{width:714px;margin-top:10px}
+.info .bloco{width:100%}
+.foto{width:714px;border:7px solid #000;overflow:hidden;position:relative;background:#e6e6e6;touch-action:none;cursor:grab}
 .foto img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
 .vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:900 30px Lato,sans-serif;color:#555;padding:20px}
 .dica{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;font:900 20px Lato,sans-serif;padding:6px 14px;border-radius:999px;pointer-events:none}
 .nomeb{margin-top:12px}
+.cartaz.retrato .miolo{display:flex;gap:22px;align-items:flex-start}
+.cartaz.retrato .foto{width:360px;flex:none}
+.cartaz.retrato .info{flex:1;min-width:0}
+.cartaz.retrato .nomeb{margin-top:0;text-align:left}
+.cartaz.retrato .blocos{display:block;width:100%;margin-top:10px}
+.cartaz.retrato .nomeb + .blocos{margin-top:8px}
+.cartaz.retrato .col{padding:2px 0}
+.cartaz.retrato .col .lb{font-size:16px}
+.cartaz.retrato .col .dt{font-size:58px}
+.cartaz.retrato .col .tx{font-size:22px}
+.cartaz.retrato .col.dir .dq{font-size:27px}
+.cartaz.retrato .col.dir .tx{font-size:22px}
+.cartaz.retrato .col.dir{border-left:0;border-top:3px solid #000;padding:8px 0 0;margin-top:10px}
 .blocos{width:714px;margin-top:12px;display:grid;gap:0}
 .col{padding:2px 14px 2px 4px;min-width:0;overflow-wrap:anywhere}
 .col.dir{border-left:3px solid #000;padding-left:16px;padding-right:0}
@@ -42,7 +57,7 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 .col .tx{font-size:19px;font-weight:700;line-height:1.2;margin-top:2px}
 .col.dir .lb2{margin-top:7px}
 .col.dir .dq{font-size:22px;font-weight:900;line-height:1.15;margin-top:3px}
-.col.dir .tx{font-size:19px;line-height:1.22;margin-top:2px}
+.col.dir .tx{font-size:19px;line-height:1.22;margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:var(--cl,3)}
 .cx{width:714px;margin-top:14px;border:6px solid #000;padding:8px 16px;display:flex;align-items:center;gap:18px}
 .cx .qr{flex:none}
 .cx .qr svg{width:102px;height:102px;display:block}
@@ -2529,10 +2544,9 @@ function htmlCartaz(d){
              `<div class="bloco" style="margin-top:6px"><div class="fill" data-w="640" data-sy="1.0" data-max="230">SEM TUTOR</div></div>`;
     quando = fem ? "ENCONTRADA EM" : "ENCONTRADO EM"; chamada = "É SEU? CHAME AGORA";
   }
-  const fotoH = desap ? 332 : 258;
-  const nomeB = (desap && d.nome) ? `<div class="bloco nomeb"><div class="fill" data-max="72" data-w="680">${esc(d.nome)}</div></div>` : "";
+  const nomeB = (desap && d.nome) ? `<div class="bloco nomeb"><div class="fill" data-max="72">${esc(d.nome)}</div></div>` : "";
   const dest = curto(d.destaque, 60).toUpperCase();
-  let desc = curto(d.como, dest ? 70 : 100);
+  let desc = curto(d.como, 150);
   if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
   const fone = d.mostrarWhats ? foneBonito(d.whats) : "";
   const grande = fone || ("@" + d.insta);
@@ -2543,16 +2557,18 @@ function htmlCartaz(d){
     let dq = "", tx = "";
     if (dest) {
       dq = `<div class="lb">IMPORTANTE</div><div class="dq">${esc(dest)}</div>`;
-      tx = desc ? `<div class="lb lb2">${comoLb}</div><div class="tx">${esc(desc)}</div>` : "";
+      tx = desc ? `<div class="lb lb2">${comoLb}</div><div class="tx" data-dest="1">${esc(desc)}</div>` : "";
     } else {
       tx = `<div class="lb">${comoLb}</div><div class="tx">${esc(desc)}</div>`;
     }
     dir = `<div class="col dir">${dq}${tx}</div>`; cols = "5fr 6fr";
   }
   return `${titulo}
-<div class="foto" id="foto" style="height:${fotoH}px"><img id="ph" alt=""><div class="vazio so-tela" id="vazio">Toque aqui pra escolher a foto</div><div class="dica so-tela" id="dica" style="display:none">↔ arraste a foto</div></div>
+<div class="miolo"><div class="foto" id="foto" data-desap="${desap ? 1 : 0}" style="height:380px"><img id="ph" alt=""><div class="vazio so-tela" id="vazio">Toque aqui pra escolher a foto</div><div class="dica so-tela" id="dica" style="display:none">↔ arraste a foto</div></div>
+<div class="info">
 ${nomeB}
 <div class="blocos" style="grid-template-columns:${cols}"><div class="col"><div class="lb">${esc(bicho(d.especie, fem).toUpperCase())} &nbsp;•&nbsp; ${quando}</div><div class="dt">${esc(d.data)}</div><div class="tx">${esc(d.bairro)}</div></div>${dir}</div>
+</div></div>
 <div class="cx"><div class="qr">${qrSvg(linkQr(d))}</div>
 <div class="t"><div class="ch">${chamada}</div><div class="bloco" style="width:100%"><div class="fill" data-w="520" data-max="80">${esc(grande)}</div></div></div></div>
 <div class="rod"><img src="${LOGO}"><p>@cademeupetbtu</p></div>
@@ -2562,7 +2578,8 @@ ${nomeB}
 function ajustaTextos(){
   document.querySelectorAll("#cartaz .fill").forEach(el => {
     const alvo = parseFloat(el.dataset.w || el.parentElement.offsetWidth);
-    const max = parseFloat(el.dataset.max || 400);
+    let max = parseFloat(el.dataset.max || 400);
+    if (st.modo === "retrato" && el.closest(".nomeb")) max = 100;
     el.style.fontSize = "100px";
     const w = el.offsetWidth;
     el.style.fontSize = Math.min(max, 100 * alvo / w) + "px";
@@ -2575,11 +2592,22 @@ function ajustaTextos(){
 }
 function ajustaAltura(){
   const f = $("#foto"), rod = document.querySelector("#cartaz .rod");
-  const base = parseFloat(f.dataset.base || f.style.height);
-  f.dataset.base = base;
+  const desap = f.dataset.desap === "1", ret = st.modo === "retrato";
+  const base = ret ? (desap ? 520 : 380) : (desap ? 360 : 280);
+  const ext = ret ? 110 : 70, min = ret ? 300 : 200;
   f.style.height = base + "px";
   const livre = (1123 - 158 - 8) - (rod.offsetTop + rod.offsetHeight);   // espaço entre o rodapé e as tirinhas
-  f.style.height = Math.max(200, Math.min(base + 50, base + livre)) + "px";
+  const miolo = $(".miolo").offsetHeight;
+  const maxH = ret ? miolo + livre : base + livre;
+  let h = Math.max(min, Math.min(base + ext, maxH));
+  if (ret) h = Math.max(h, Math.min($(".info").offsetHeight, maxH));   // foto alinha com o fim do texto
+  f.style.height = h + "px";
+}
+function aplicaModo(modo){
+  st.modo = modo;
+  $("#cartaz").classList.toggle("retrato", modo === "retrato");
+  document.querySelectorAll("#cartaz .col.dir .tx").forEach(e => e.style.setProperty("--cl", modo === "retrato" ? 7 : (e.dataset.dest ? 2 : 3)));
+  ajustaTextos(); ajustaAltura(); layoutFoto();
 }
 function escala(){
   const larg = Math.min(794, document.documentElement.clientWidth - 24);
@@ -2591,7 +2619,7 @@ function escala(){
 }
 
 // ------------------------------------------------------------ foto: arrastar e dar zoom
-const st = {zoom:1, px:.5, py:.35, nw:0, nh:0, escala:1, fw:0, fh:0, w:0, h:0};
+const st = {zoom:1, px:.5, py:.35, nw:0, nh:0, escala:1, fw:0, fh:0, w:0, h:0, modo:"retrato"};
 function layoutFoto(){
   const f = $("#foto"), img = $("#ph");
   if (!st.nw) return;
@@ -2618,7 +2646,11 @@ function carregaFoto(src){
   img.onload = () => {
     st.nw = img.naturalWidth; st.nh = img.naturalHeight; st.px = .5; st.py = .35; st.zoom = 1; $("#zoom").value = 1;
     estado(true);
-    layoutFoto();
+    // escolhe o layout que aproveita mais da foto (fração visível depois do corte)
+    const desap = $("#foto").dataset.desap === "1", ar = st.nw / st.nh;
+    const frac = q => Math.min(ar / q, q / ar);
+    const fr = frac(360 / (desap ? 570 : 385)), ff = frac(714 / (desap ? 330 : 260));
+    aplicaModo(fr >= ff ? "retrato" : "faixa");
   };
   img.onerror = () => {
     st.nw = 0; img.removeAttribute("src");
@@ -2672,7 +2704,7 @@ function inicia(){
   const fontes = document.fonts && document.fonts.load
     ? Promise.all(["100px Anton", "700 20px Lato", "900 20px Lato"].map(f => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
-  fontes.then(() => { ajustaTextos(); ajustaAltura(); layoutFoto(); });
+  fontes.then(() => aplicaModo(st.modo));
 }
 inicia();
 })();
