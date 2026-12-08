@@ -46,7 +46,7 @@ GRAPH = "https://graph.facebook.com/v25.0"
 Q = {
     "tipo": "oKydYP", "fotos": "GXzDaZ", "nome": "OdzYKR", "especie": "Vv0YXg",
     "onde": "Pv6YLV", "quando": "EvXDe4", "como": "rG6LRN", "insta": "4A8vYX",
-    "whats": "j5yWra", "cartaz": "21evYj", "sexo": "bKRk6E",
+    "whats": "j5yWra", "cartaz": "21evYj", "sexo": "bKRk6E", "destaque": "710BgL",
     "v_nome": "ZvNYAo", "v_insta": "NM6Yxl", "v_foto": "qodWqG",
 }
 
@@ -180,7 +180,7 @@ def answers(sub):
     return {
         "tipo": tipo, "fotos": files("fotos"), "nome": txt("nome"), "especie": txt("especie") or "Animal",
         "onde": txt("onde"), "quando": txt("quando"), "como": txt("como"), "insta": norm_insta(txt("insta")),
-        "whats": txt("whats"), "cartaz": txt("cartaz"), "femea": eh_femea(txt("sexo"), txt("como")),
+        "whats": txt("whats"), "cartaz": txt("cartaz"), "destaque": txt("destaque"), "femea": eh_femea(txt("sexo"), txt("como")),
         "v_nome": txt("v_nome"), "v_insta": norm_insta(txt("v_insta")), "v_foto": files("v_foto"),
     }
 
@@ -301,6 +301,8 @@ def legenda(ans):
     else:
         linhas = ["[ENCONTRADA SEM TUTOR]" if ans.get("femea") else "[ENCONTRADO SEM TUTOR]", f"Espécie: {ans['especie']}"]
     linhas += [f"📍 Onde: {ans['onde']}", f"📅 Quando: {fmt_data(ans['quando'])}"]
+    if ans.get("destaque"):
+        linhas += ["", f"⚠️ Importante: {ans['destaque'][:200]}"]
     if ans["como"]:
         linhas += ["", f"({ans['como'][:1500]})"]
     contato = f"@{ans['insta']}" if ans["insta"] else "o direct do @cademeupetbtu"
