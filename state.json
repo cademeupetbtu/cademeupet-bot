@@ -35,8 +35,15 @@
    "tipo": "desaparecido"
   },
   "PRKQjPQ": {
+   "em": "2026-12-08",
+   "especie": "Gato",
+   "ig": "18103890635420748",
+   "insta": "beca__medeiros_",
+   "link": "https://www.instagram.com/p/DgsL9EgDuMe/",
    "msg": 44,
-   "status": "aguardando"
+   "nome": "Zôrah",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "Z9x28We": {
    "alvo": "J1yO9vX",
@@ -45,6 +52,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397653,
+ "offset": 41397656,
  "vivo": "2026-12"
 }
