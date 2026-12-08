@@ -101,6 +101,7 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
 .nome{{font-family:Lilita;font-size:104px;line-height:1;display:inline-block;text-transform:uppercase}}
 .info{{display:flex;gap:40px;margin-top:14px;margin-bottom:28px;font-size:38px;font-weight:700}}
 .info span{{display:flex;align-items:center;gap:10px}}
+.info span>*:first-child{{flex:none}}
 .cta{{margin-top:auto;width:766px;background:var(--br);color:var(--cr);border-radius:20px;padding:20px 28px;text-align:center}}
 .cta small{{display:block;font-size:33px;font-weight:400}}
 .cta b{{font-family:Lilita;font-weight:400;font-size:60px;display:inline-block;color:{ac}}}

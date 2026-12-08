@@ -246,10 +246,34 @@ def preparar_fotos(sid, urls):
     return out
 
 
+def local_arte(onde, limite=50):
+    """Local para a arte: partes inteiras separadas por virgula, sem cortar palavra, sempre terminando em Botucatu."""
+    partes = [x.strip(" .-–") for x in re.split(r"[,;]| - | – ", onde or "") if x.strip(" .-–")]
+    partes = [x for x in partes if not re.fullmatch(r"botucatu(\s*[-/]\s*sp)?", x, re.I)]
+    peq = {"de", "da", "do", "das", "dos", "e", "a", "o", "em", "na", "no", "nas", "nos", "com", "perto"}
+
+    def bonito(t):
+        if t.isupper():
+            t = t.lower()
+        return " ".join(w if (i and w.lower() in peq) else w[:1].upper() + w[1:] for i, w in enumerate(t.split()))
+
+    partes = [bonito(x) for x in partes]
+    saida = []
+    for x in partes:
+        if len(", ".join(saida + [x])) <= limite:
+            saida.append(x)
+        else:
+            break
+    if not saida and partes:
+        corte = partes[0][:limite].rsplit(" ", 1)[0] or partes[0][:limite]
+        saida = [corte + "…"]
+    return ", ".join(saida + ["Botucatu"])
+
+
 def dados_arte(ans):
     return {
         "tipo": ans["tipo"], "nome": ans["nome"] or ans["especie"], "especie": ans["especie"],
-        "bairro": ans["onde"][:40], "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
+        "bairro": local_arte(ans["onde"]), "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
         "femea": ans.get("femea", False),
     }
 
