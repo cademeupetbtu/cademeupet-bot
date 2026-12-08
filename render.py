@@ -77,7 +77,8 @@ CIRC_STORY = """<div class="c" style="width:560px;height:560px;left:-300px;top:-
 
 def feed_html(d, foto, story=False):
     desap = d["tipo"] == "desaparecido"
-    tag = "DESAPARECIDO" if desap else "ENCONTRADO SEM TUTOR"
+    fem = bool(d.get("femea"))
+    tag = ("DESAPARECIDA" if fem else "DESAPARECIDO") if desap else ("ENCONTRADA SEM TUTOR" if fem else "ENCONTRADO SEM TUTOR")
     tag_css = "background:var(--or);color:#fff" if desap else "background:var(--tq);color:var(--br)"
     ac = "#F27A15" if desap else "#26D9D0"
     ic = "#F27A15" if desap else "#12AFA6"

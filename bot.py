@@ -46,7 +46,7 @@ GRAPH = "https://graph.facebook.com/v25.0"
 Q = {
     "tipo": "oKydYP", "fotos": "GXzDaZ", "nome": "OdzYKR", "especie": "Vv0YXg",
     "onde": "Pv6YLV", "quando": "EvXDe4", "como": "rG6LRN", "insta": "4A8vYX",
-    "whats": "j5yWra", "cartaz": "21evYj",
+    "whats": "j5yWra", "cartaz": "21evYj", "sexo": "bKRk6E",
     "v_nome": "ZvNYAo", "v_insta": "NM6Yxl", "v_foto": "qodWqG",
 }
 
@@ -153,6 +153,16 @@ def tally_submissions():
         page += 1
 
 
+def eh_femea(sexo, como):
+    """Fêmea se marcou 'Fêmea'; sem resposta (pedidos antigos), procura na descrição."""
+    s = (sexo or "").lower()
+    if "fêmea" in s or "femea" in s:
+        return True
+    if s and "sei" not in s:
+        return False
+    return bool(re.search(r"\b(fêmea|femea|gata|cadela)\b", (como or "").lower()))
+
+
 def answers(sub):
     a = {}
     for resp in sub.get("responses", []):
@@ -170,7 +180,7 @@ def answers(sub):
     return {
         "tipo": tipo, "fotos": files("fotos"), "nome": txt("nome"), "especie": txt("especie") or "Animal",
         "onde": txt("onde"), "quando": txt("quando"), "como": txt("como"), "insta": norm_insta(txt("insta")),
-        "whats": txt("whats"), "cartaz": txt("cartaz"),
+        "whats": txt("whats"), "cartaz": txt("cartaz"), "femea": eh_femea(txt("sexo"), txt("como")),
         "v_nome": txt("v_nome"), "v_insta": norm_insta(txt("v_insta")), "v_foto": files("v_foto"),
     }
 
@@ -240,6 +250,7 @@ def dados_arte(ans):
     return {
         "tipo": ans["tipo"], "nome": ans["nome"] or ans["especie"], "especie": ans["especie"],
         "bairro": ans["onde"][:40], "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
+        "femea": ans.get("femea", False),
     }
 
 
@@ -262,9 +273,9 @@ def arte_story(sid, ans, fotos, capa):
 def legenda(ans):
     cap = lambda t: t[:1].upper() + t[1:] if t else t
     if ans["tipo"] == "desaparecido":
-        linhas = ["[DESAPARECIDO]", f"Nome: {cap(ans['nome']) or 'não informado'}", f"Espécie: {ans['especie']}"]
+        linhas = ["[DESAPARECIDA]" if ans.get("femea") else "[DESAPARECIDO]", f"Nome: {cap(ans['nome']) or 'não informado'}", f"Espécie: {ans['especie']}"]
     else:
-        linhas = ["[ENCONTRADO SEM TUTOR]", f"Espécie: {ans['especie']}"]
+        linhas = ["[ENCONTRADA SEM TUTOR]" if ans.get("femea") else "[ENCONTRADO SEM TUTOR]", f"Espécie: {ans['especie']}"]
     linhas += [f"📍 Onde: {ans['onde']}", f"📅 Quando: {fmt_data(ans['quando'])}"]
     if ans["como"]:
         linhas += ["", f"({ans['como'][:1500]})"]
@@ -357,7 +368,8 @@ def enviar_previa(st, chat, sid, ans):
     capa = caso.get("capa", 0) % len(fotos)
     arte = arte_feed(sid, ans, fotos, capa)
     tg_photos(chat, [arte] + fotos[:9])
-    tipo = "🔴 DESAPARECIDO" if ans["tipo"] == "desaparecido" else "🟢 ENCONTRADO SEM TUTOR"
+    fem = ans.get("femea")
+    tipo = ("🔴 DESAPARECIDA" if fem else "🔴 DESAPARECIDO") if ans["tipo"] == "desaparecido" else ("🟢 ENCONTRADA SEM TUTOR" if fem else "🟢 ENCONTRADO SEM TUTOR")
     info = (f"{tipo}  •  pedido {sid}\n"
             f"WhatsApp: {ans['whats'] or '—'} (cartaz: {ans['cartaz'] or '—'})\n\n"
             f"LEGENDA:\n{legenda(ans)}")
