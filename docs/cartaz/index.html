@@ -35,7 +35,7 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 .dica{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;font:900 20px Lato,sans-serif;padding:6px 14px;border-radius:999px;pointer-events:none}
 .nomeb{margin-top:12px}
 .blocos{width:714px;margin-top:12px;display:grid;gap:0}
-.col{padding:2px 14px 2px 4px}
+.col{padding:2px 14px 2px 4px;min-width:0;overflow-wrap:anywhere}
 .col.dir{border-left:3px solid #000;padding-left:16px;padding-right:0}
 .col .lb{font-size:14.5px;font-weight:900;letter-spacing:1px;white-space:nowrap}
 .col .dt{font-family:Anton,sans-serif;font-size:46px;line-height:1.05}
@@ -74,21 +74,24 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 
 <div class="ui" id="cab-cartaz" style="display:none">
   <h2>Seu cartaz pra colar na rua</h2>
-  <p>Já deixamos pronto. <b>Arraste a foto</b> pra enquadrar do jeito que ficar melhor e depois imprima em uma folha A4.</p>
+  <p id="txt-cab"></p>
+  <button class="btn pri" id="escolher" type="button" style="display:none">Escolher a foto</button>
 </div>
 
 <div id="prev" style="display:none"><div class="cartaz" id="cartaz"></div></div>
 
 <div class="ui" id="controles" style="display:none">
-  <div class="zoom"><span>Zoom da foto</span><input id="zoom" type="range" min="1" max="3" step="0.05" value="1"></div>
-  <button class="btn sec" id="trocar" type="button">Escolher outra foto</button>
+  <div id="ajustes" style="display:none">
+    <div class="zoom"><span>Zoom da foto</span><input id="zoom" type="range" min="1" max="3" step="0.05" value="1"></div>
+    <button class="btn sec" id="trocar" type="button">Escolher outra foto</button>
+  </div>
   <button class="btn pri" id="imprimir" type="button" disabled>Imprimir / salvar em PDF</button>
   <div class="erro" id="erro"></div>
   <h2>Depois de imprimir</h2>
   <ol>
     <li>Recorte nas linhas tracejadas de baixo pra fazer as tirinhas com o telefone.</li>
-    <li>Cole o cartaz em postes, padarias, pet shops e clínicas veterinárias perto de onde ele sumiu.</li>
-    <li>Quando ele voltar, é só avisar a gente pelo formulário.</li>
+    <li>Cole o cartaz em postes, padarias, pet shops e clínicas veterinárias perto de onde ele sumiu ou foi visto.</li>
+    <li id="li-voltou">Quando ele voltar, é só avisar a gente pelo formulário.</li>
   </ol>
   <p class="nota">Se o botão não abrir a impressão, use o menu do navegador: Compartilhar → Imprimir.</p>
 </div>
@@ -2547,7 +2550,7 @@ function htmlCartaz(d){
     dir = `<div class="col dir">${dq}${tx}</div>`; cols = "5fr 6fr";
   }
   return `${titulo}
-<div class="foto" id="foto" style="height:${fotoH}px"><img id="ph" alt=""><div class="vazio so-tela" id="vazio">Toque aqui pra escolher a foto</div><div class="dica so-tela" id="dica">↔ arraste a foto</div></div>
+<div class="foto" id="foto" style="height:${fotoH}px"><img id="ph" alt=""><div class="vazio so-tela" id="vazio">Toque aqui pra escolher a foto</div><div class="dica so-tela" id="dica" style="display:none">↔ arraste a foto</div></div>
 ${nomeB}
 <div class="blocos" style="grid-template-columns:${cols}"><div class="col"><div class="lb">${esc(bicho(d.especie, fem).toUpperCase())} &nbsp;•&nbsp; ${quando}</div><div class="dt">${esc(d.data)}</div><div class="tx">${esc(d.bairro)}</div></div>${dir}</div>
 <div class="cx"><div class="qr">${qrSvg(linkQr(d))}</div>
@@ -2570,6 +2573,14 @@ function ajustaTextos(){
     el.parentElement.style.height = (h * sy) + "px";
   });
 }
+function ajustaAltura(){
+  const f = $("#foto"), rod = document.querySelector("#cartaz .rod");
+  const base = parseFloat(f.dataset.base || f.style.height);
+  f.dataset.base = base;
+  f.style.height = base + "px";
+  const livre = (1123 - 158 - 8) - (rod.offsetTop + rod.offsetHeight);   // espaço entre o rodapé e as tirinhas
+  f.style.height = Math.max(200, Math.min(base + 50, base + livre)) + "px";
+}
 function escala(){
   const larg = Math.min(794, document.documentElement.clientWidth - 24);
   const s = larg / 794;
@@ -2591,19 +2602,29 @@ function layoutFoto(){
   img.style.left = ((st.fw - st.w) * st.px) + "px";
   img.style.top = ((st.fh - st.h) * st.py) + "px";
 }
+function estado(temFoto){
+  $("#txt-cab").innerHTML = temFoto
+    ? "Já deixamos pronto. <b>Arraste a foto</b> pra enquadrar do jeito que ficar melhor e depois imprima em uma folha A4."
+    : "Falta só a foto. Toque no botão abaixo e escolha a foto que você quer no cartaz.";
+  $("#escolher").style.display = temFoto ? "none" : "block";
+  $("#ajustes").style.display = temFoto ? "block" : "none";
+  $("#vazio").style.display = temFoto ? "none" : "flex";
+  $("#dica").style.display = temFoto ? "block" : "none";
+  $("#imprimir").disabled = !temFoto;
+}
 function carregaFoto(src){
   const img = $("#ph");
   $("#erro").style.display = "none";
   img.onload = () => {
     st.nw = img.naturalWidth; st.nh = img.naturalHeight; st.px = .5; st.py = .35; st.zoom = 1; $("#zoom").value = 1;
-    $("#vazio").style.display = "none"; $("#imprimir").disabled = false;
+    estado(true);
     layoutFoto();
   };
   img.onerror = () => {
     st.nw = 0; img.removeAttribute("src");
-    $("#vazio").style.display = "flex"; $("#imprimir").disabled = true;
+    estado(false);
     const e = $("#erro"); e.style.display = "block";
-    e.textContent = "Não consegui abrir essa foto. Toque em “Escolher outra foto” e selecione uma do seu celular.";
+    e.textContent = "Não consegui abrir essa foto. Toque em “Escolher a foto” e selecione outra do seu celular.";
   };
   img.src = src;
 }
@@ -2626,6 +2647,7 @@ function ligaControles(){
   f.addEventListener("pointerup", solta); f.addEventListener("pointercancel", solta);
   $("#zoom").addEventListener("input", e => { st.zoom = parseFloat(e.target.value); layoutFoto(); });
   $("#trocar").addEventListener("click", () => $("#arq").click());
+  $("#escolher").addEventListener("click", () => $("#arq").click());
   $("#arq").addEventListener("change", e => {
     const a = e.target.files && e.target.files[0];
     if (a) carregaFoto(URL.createObjectURL(a));
@@ -2640,15 +2662,17 @@ function inicia(){
   const d = dadosCartaz();
   if (!d.tipo || d.tipo === "voltou") return;          // só mostra o "Recebemos!"
   $("#cartaz").innerHTML = htmlCartaz(d);
+  if (d.tipo !== "desaparecido") $("#li-voltou").style.display = "none";
   ["#cab-cartaz","#prev","#controles"].forEach(s => $(s).style.display = "block");
   escala();
   ligaControles();
+  estado(false);
   const u = urlFoto();
   if (u) carregaFoto(u);
   const fontes = document.fonts && document.fonts.load
     ? Promise.all(["100px Anton", "700 20px Lato", "900 20px Lato"].map(f => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
-  fontes.then(() => { ajustaTextos(); layoutFoto(); });
+  fontes.then(() => { ajustaTextos(); ajustaAltura(); layoutFoto(); });
 }
 inicia();
 })();
