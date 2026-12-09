@@ -663,7 +663,15 @@ def main():
     chat = os.environ.get("TELEGRAM_CHAT_ID") or st.get("chat")
 
     # 1) cliques e mensagens no Telegram
-    ups = tg("getUpdates", offset=st.get("offset", 0), timeout=0) or []
+    wh = tg("getWebhookInfo") or {}
+    if wh.get("url"):
+        log("webhook ativo, removendo:", wh.get("url"))
+        tg("deleteWebhook")
+    ups = tg("getUpdates", offset=st.get("offset", 0), timeout=0,
+             allowed_updates=["message", "callback_query"]) or []
+    log("telegram: pendentes", wh.get("pending_update_count"), "recebidos", len(ups),
+        [("cb:" + u["callback_query"].get("data", "")) if "callback_query" in u else "msg" for u in ups],
+        "| ultimo erro:", wh.get("last_error_message"), "| filtro antigo:", wh.get("allowed_updates"))
     acoes, comandos = [], []
     for u in ups:
         st["offset"] = u["update_id"] + 1
@@ -713,6 +721,8 @@ def main():
         tipo, _, sid = acao.partition(":")
         caso = st["casos"].get(sid)
         if not caso or caso.get("status") != "aguardando" or sid not in subs:
+            log("acao ignorada:", acao, "| caso existe:", bool(caso),
+                "| status:", caso.get("status") if caso else None, "| no tally:", sid in subs)
             continue
         ans = answers(subs[sid])
         try:
