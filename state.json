@@ -19,7 +19,7 @@
  "casos": {
   "2jqbEOp": {
    "msg": 64,
-   "status": "aguardando"
+   "status": "recusado"
   },
   "DqL72X5": {
    "capa": 2,
@@ -63,6 +63,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397661,
+ "offset": 41397662,
  "vivo": "2026-12"
 }
