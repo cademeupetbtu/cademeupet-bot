@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Seu cartaz | Cadê Meu Pet</title>
+<style>
+%%FONTS%%
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Lato,system-ui,sans-serif;background:#fffef5;color:#311c0a;padding:18px 12px 40px}
+.ui{max-width:794px;margin:0 auto}
+h1{font-size:30px;font-weight:900;margin-bottom:6px}
+h2{font-size:21px;font-weight:900;margin:22px 0 4px}
+p{font-size:16px;line-height:1.4;margin-bottom:8px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font:900 17px Lato,sans-serif;cursor:pointer;margin-top:10px}
+.btn.pri{background:#f27a15;color:#fff}
+.btn.pri:disabled{background:#d8c8b8;cursor:not-allowed}
+.btn.sec{background:#fff;color:#311c0a;border:2px solid #311c0a}
+.zoom{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700}
+.zoom input{flex:1;accent-color:#f27a15}
+.sel{display:flex;gap:8px;margin:10px 0}
+.sel button{flex:1;border:2px solid #311c0a;background:#fff;color:#311c0a;border-radius:10px;padding:10px;font:900 16px Lato,sans-serif;cursor:pointer}
+.sel button.on{background:#311c0a;color:#fff}
+#arte-box{position:relative;max-width:420px;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.22);background:#eee}
+#arte{display:block;width:100%;height:auto}
+#pega{position:absolute;touch-action:none;cursor:grab}
+#minis{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#minis img{width:60px;height:60px;object-fit:cover;border-radius:10px;border:3px solid transparent;cursor:pointer}
+#minis img.on{border-color:#f27a15}
+#envia{width:100%;border:0;height:190px;margin-top:10px}
+.erro{color:#b3261e;font-weight:700;margin-top:8px;display:none}
+ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
+.nota{font-size:14px;opacity:.75;margin-top:14px}
+#prev{margin:14px auto 0;position:relative;box-shadow:0 2px 14px rgba(0,0,0,.22);background:#fff;overflow:hidden}
+.cartaz{position:absolute;left:0;top:0;width:794px;height:1123px;background:#fff;color:#000;font-family:Lato,sans-serif;
+  padding:20px 40px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden;transform-origin:top left}
+.cartaz *{margin:0;padding:0;box-sizing:border-box}
+.bloco{width:714px;text-align:center;overflow:visible}
+.fill{font-family:Anton,sans-serif;display:inline-block;white-space:nowrap;line-height:1.1;text-transform:uppercase}
+.miolo{width:714px;margin-top:10px}
+.info .bloco{width:100%}
+.foto{width:714px;border:7px solid #000;overflow:hidden;position:relative;background:#e6e6e6;touch-action:none;cursor:grab}
+.foto img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
+.vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:900 30px Lato,sans-serif;color:#555;padding:20px}
+.dica{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;font:900 20px Lato,sans-serif;padding:6px 14px;border-radius:999px;pointer-events:none}
+.nomeb{margin-top:12px}
+.cartaz.retrato .miolo{display:flex;gap:22px;align-items:flex-start}
+.cartaz.retrato .foto{width:360px;flex:none}
+.cartaz.retrato .info{flex:1;min-width:0}
+.cartaz.retrato .nomeb{margin-top:0;text-align:left}
+.cartaz.retrato .blocos{display:block;width:100%;margin-top:10px}
+.cartaz.retrato .nomeb + .blocos{margin-top:8px}
+.cartaz.retrato .col{padding:2px 0}
+.cartaz.retrato .col .lb{font-size:16px}
+.cartaz.retrato .col .dt{font-size:58px}
+.cartaz.retrato .col .tx{font-size:22px}
+.cartaz.retrato .col.dir .dq{font-size:27px}
+.cartaz.retrato .col.dir .tx{font-size:22px}
+.cartaz.retrato .col.dir{border-left:0;border-top:3px solid #000;padding:8px 0 0;margin-top:10px}
+.blocos{width:714px;margin-top:12px;display:grid;gap:0}
+.col{padding:2px 14px 2px 4px;min-width:0;overflow-wrap:anywhere}
+.col.dir{border-left:3px solid #000;padding-left:16px;padding-right:0}
+.col .lb{font-size:14.5px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.col .dt{font-family:Anton,sans-serif;font-size:46px;line-height:1.05}
+.col .tx{font-size:19px;font-weight:700;line-height:1.2;margin-top:2px}
+.col.dir .lb2{margin-top:7px}
+.col.dir .dq{font-size:22px;font-weight:900;line-height:1.15;margin-top:3px}
+.col.dir .tx{font-size:19px;line-height:1.22;margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:var(--cl,3)}
+.cx{width:714px;margin-top:14px;border:6px solid #000;padding:8px 16px;display:flex;align-items:center;gap:18px}
+.cx .qr{flex:none}
+.cx .qr svg{width:102px;height:102px;display:block}
+.cx .t{flex:1;text-align:center}
+.cx .ch{font-size:22px;font-weight:900;letter-spacing:2px}
+.rod{width:714px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:12px}
+.rod img{height:46px}
+.rod p{font-size:24px;font-weight:900;margin:0}
+.tiras{position:absolute;left:0;right:0;bottom:0;height:158px;display:flex;border-top:2px dashed #000}
+.tira{flex:1;border-left:2px dashed #000;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0}
+.tira:first-child{border-left:0}
+.tira b{font-weight:900;font-size:18px;white-space:nowrap}
+.tes{position:absolute;left:8px;bottom:162px;background:#fff;padding:0 4px 0 2px}
+@media print{
+  @page{size:210mm 297mm;margin:0}
+  html,body{margin:0;padding:0;background:#fff;width:794px;height:1123px;overflow:hidden}
+  .ui,.so-tela{display:none!important}
+  #prev{margin:0!important;width:794px!important;height:1123px!important;box-shadow:none!important}
+  .cartaz{transform:none!important}
+  .foto{cursor:auto}
+}
+</style>
+</head>
+<body>
+<div class="ui" id="topo">
+  <h1>Recebemos! 🧡</h1>
+  <p>Vamos conferir e publicar em breve no <b>@cademeupetbtu</b>. Se faltar alguma coisa, a gente te chama.</p>
+</div>
+
+<div class="ui" id="sec-arte" style="display:none">
+  <h2>1. A arte do Instagram</h2>
+  <p><b>Arraste a foto</b> até o rostinho aparecer bem. Quando estiver boa, envie pra gente. Você também já pode postar no seu perfil.</p>
+  <div class="sel"><button type="button" id="m-post" class="on">Post</button><button type="button" id="m-story">Story</button></div>
+  <div id="arte-box"><canvas id="arte" width="1080" height="1350"></canvas><div id="pega"></div></div>
+  <div id="minis"></div>
+  <div class="zoom"><span>Zoom da foto</span><input id="zoom-arte" type="range" min="1" max="3" step="0.05" value="1"></div>
+  <button class="btn pri" id="enviar" type="button">Ficou boa! Enviar pro Cadê Meu Pet</button>
+  <iframe id="envia" title="Enviar arte" style="display:none"></iframe>
+  <button class="btn sec" id="salvar" type="button">Postar ou salvar a arte</button>
+  <button class="btn sec" id="copiar" type="button">Copiar a legenda</button>
+  <div class="erro" id="erro-arte"></div>
+</div>
+
+<div class="ui" id="cab-cartaz" style="display:none">
+  <h2 id="h-cartaz">Seu cartaz pra colar na rua</h2>
+  <p id="txt-cab"></p>
+  <button class="btn pri" id="escolher" type="button" style="display:none">Escolher a foto</button>
+</div>
+
+<div id="prev" style="display:none"><div class="cartaz" id="cartaz"></div></div>
+
+<div class="ui" id="controles" style="display:none">
+  <div id="ajustes" style="display:none">
+    <div class="zoom"><span>Zoom da foto</span><input id="zoom" type="range" min="1" max="3" step="0.05" value="1"></div>
+    <button class="btn sec" id="trocar" type="button">Escolher outra foto</button>
+  </div>
+  <button class="btn pri" id="imprimir" type="button" disabled>Imprimir / salvar em PDF</button>
+  <div class="erro" id="erro"></div>
+  <h2>Depois de imprimir</h2>
+  <ol>
+    <li>Recorte nas linhas tracejadas de baixo pra fazer as tirinhas com o telefone.</li>
+    <li>Cole o cartaz em postes, padarias, pet shops e clínicas veterinárias perto de onde ele sumiu ou foi visto.</li>
+    <li id="li-voltou">Quando ele voltar, é só avisar a gente pelo formulário.</li>
+  </ol>
+  <p class="nota">Se o botão não abrir a impressão, use o menu do navegador: Compartilhar → Imprimir.</p>
+</div>
+<input type="file" id="arq" accept="image/*" hidden>
+
+<script>
+%%QRJS%%
+</script>
+<script>
+(function(){
+const LOGO = "%%LOGO%%";
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ------------------------------------------------------------ dados da URL
+const P = new URLSearchParams(location.search);
+const get = k => (P.get(k) || "").trim();
+
+function demo(){
+  return {tipo:"🔴 Meu pet sumiu", nome:"Mel", especie:"Gato", sexo:"Fêmea", onde:"Vila dos Lavradores, perto da padaria",
+    quando:"2026-12-02", como:"Persa, tricolor, gordinha e muito dócil.",
+    destaque:"toma remédio todos os dias", insta:"@cademeupetbtu", whats:"+5514999990000", cartaz:"Sim, pode colocar",
+    foto:"https://raw.githubusercontent.com/cademeupetbtu/cademeupet-bot/main/media/PRKQjPQ/capa.jpg"};
+}
+let R = {};
+if (P.has("demo")) R = demo();
+else ["tipo","nome","especie","sexo","onde","quando","como","destaque","insta","whats","cartaz","foto"].forEach(k => R[k] = get(k));
+
+// fotos: é o último campo do endereço; pega todos os links, com ou sem codificação do Tally
+function urlsFotos(){
+  if (P.has("demo")) return [R.foto];
+  const i = location.search.indexOf("foto=");
+  if (i < 0) return [];
+  let bruto = location.search.slice(i + 5);
+  if (!/^https?:\/\//i.test(bruto)) { try { bruto = decodeURIComponent(bruto.replace(/\+/g, " ")); } catch (e) {} }
+  return bruto.split(/(?:,|%2C)?(?:\s|%20|\+)*(?=https?:)/i).map(x => x.trim().replace(/ /g, "%20")).filter(x => /^https:\/\//.test(x)).slice(0, 5);
+}
+
+// ------------------------------------------------------------ utilidades (iguais às do robô)
+function normInsta(s){
+  s = (s || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/^\/+|\/+$/g, "");
+  return s.replace(/^@+/, "").split("?")[0].trim();
+}
+function ehFemea(sexo, como){
+  const s = (sexo || "").toLowerCase();
+  if (s.includes("fêmea") || s.includes("femea")) return true;
+  if (s && !s.includes("sei")) return false;
+  return /\b(fêmea|femea|gata|cadela)\b/i.test(como || "");
+}
+function foneBonito(n){
+  let d = (n || "").replace(/\D/g, "");
+  if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+  return n || "";
+}
+function bicho(esp, fem){
+  esp = (esp || "").trim().toLowerCase();
+  if (esp.startsWith("cachorr")) return fem ? "Cachorra" : "Cachorro";
+  if (esp.startsWith("gat")) return fem ? "Gata" : "Gato";
+  return "Animal";
+}
+function curto(t, n){
+  t = (t || "").split(/\s+/).filter(Boolean).join(" ");
+  if (t.length <= n) return t;
+  const c = t.slice(0, n);
+  const i = c.lastIndexOf(" ");
+  return (i > 0 ? c.slice(0, i) : c).replace(/[,.;:\- ]+$/, "") + "…";
+}
+function localArte(onde, limite){
+  limite = limite || 50;
+  const aparar = x => x.replace(/^[ .\-–]+|[ .\-–]+$/g, "");
+  let partes = (onde || "").split(/[,;]| - | – /).map(aparar).filter(Boolean);
+  partes = partes.filter(x => !/^botucatu(\s*[-/]\s*sp)?$/i.test(x));
+  const peq = new Set(["de","da","do","das","dos","e","a","o","em","na","no","nas","nos","com","perto"]);
+  const bonito = t => {
+    if (t === t.toUpperCase() && t !== t.toLowerCase()) t = t.toLowerCase();
+    return t.split(/\s+/).map((w,i) => (i && peq.has(w.toLowerCase())) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  };
+  partes = partes.map(bonito);
+  const saida = [];
+  for (const x of partes) {
+    if ((saida.concat([x])).join(", ").length <= limite) saida.push(x); else break;
+  }
+  if (!saida.length && partes.length) {
+    const p0 = partes[0].slice(0, limite);
+    const i = p0.lastIndexOf(" ");
+    saida.push((i > 0 ? p0.slice(0, i) : p0) + "…");
+  }
+  return saida.concat(["Botucatu"]).join(", ");
+}
+function fmtDataCompleta(s){
+  s = (s || "").trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+function qrSvg(url){
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  const n = q.getModuleCount(); let p = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="${n}" height="${n}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
+}
+
+// ------------------------------------------------------------ monta o cartaz
+const TESOURA = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 21 19M8.1 15.9 21 5"/></svg>';
+
+function dadosCartaz(){
+  const t = (R.tipo || "").toLowerCase();
+  const tipo = t.includes("voltou") ? "voltou" : (t.includes("encontrei") ? "encontrado" : (t.includes("sumiu") ? "desaparecido" : ""));
+  const fem = ehFemea(R.sexo, R.como);
+  const dig = (R.whats || "").replace(/\D/g, "");
+  return {
+    tipo, fem, nome: (R.nome || "").trim(), especie: R.especie, como: R.como, destaque: R.destaque,
+    bairro: localArte(R.onde), data: fmtDataCompleta(R.quando),
+    insta: normInsta(R.insta) || "cademeupetbtu",
+    whats: R.whats, mostrarWhats: /^\s*sim/i.test(R.cartaz || "") && dig.length >= 10
+  };
+}
+function linkQr(d){
+  if (d.mostrarWhats) {
+    let dig = d.whats.replace(/\D/g, "");
+    if (!dig.startsWith("55")) dig = "55" + dig;
+    const txt = d.nome ? `Oi! Vi o cartaz ${d.fem ? "da" : "do"} ${d.nome}` : "Oi! Vi o cartaz do animal que você achou";
+    return `https://wa.me/${dig}?text=${encodeURIComponent(txt).replace(/%20/g, "+")}`;
+  }
+  return "https://instagram.com/" + d.insta;
+}
+function htmlCartaz(d){
+  const desap = d.tipo === "desaparecido", fem = d.fem;
+  let titulo, quando, chamada;
+  if (desap) {
+    titulo = `<div class="bloco"><div class="fill" data-sy="0.95" data-max="230">${fem ? "DESAPARECIDA" : "DESAPARECIDO"}</div></div>`;
+    quando = "SUMIU EM"; chamada = "VIU? CHAME AGORA";
+  } else {
+    titulo = `<div class="bloco"><div class="fill" data-w="640" data-sy="1.0" data-max="230">${fem ? "ENCONTRADA" : "ENCONTRADO"}</div></div>` +
+             `<div class="bloco" style="margin-top:6px"><div class="fill" data-w="640" data-sy="1.0" data-max="230">SEM TUTOR</div></div>`;
+    quando = fem ? "ENCONTRADA EM" : "ENCONTRADO EM"; chamada = "É SEU? CHAME AGORA";
+  }
+  const nomeB = (desap && d.nome) ? `<div class="bloco nomeb"><div class="fill" data-max="72">${esc(d.nome)}</div></div>` : "";
+  const dest = curto(d.destaque, 60).toUpperCase();
+  let desc = curto(d.como, 150);
+  if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+  const fone = d.mostrarWhats ? foneBonito(d.whats) : "";
+  const grande = fone || ("@" + d.insta);
+  const tiras = Array(6).fill(`<div class="tira"><b>${esc(grande)}</b></div>`).join("");
+  let dir = "", cols = "1fr";
+  if (desc || dest) {
+    const comoLb = `COMO ${fem ? "ELA" : "ELE"} É`;
+    let dq = "", tx = "";
+    if (dest) {
+      dq = `<div class="lb">IMPORTANTE</div><div class="dq">${esc(dest)}</div>`;
+      tx = desc ? `<div class="lb lb2">${comoLb}</div><div class="tx" data-dest="1">${esc(desc)}</div>` : "";
+    } else {
+      tx = `<div class="lb">${comoLb}</div><div class="tx">${esc(desc)}</div>`;
+    }
+    dir = `<div class="col dir">${dq}${tx}</div>`; cols = "5fr 6fr";
+  }
+  return `${titulo}
+<div class="miolo"><div class="foto" id="foto" data-desap="${desap ? 1 : 0}" style="height:380px"><img id="ph" alt=""><div class="vazio so-tela" id="vazio">Toque aqui pra escolher a foto</div><div class="dica so-tela" id="dica" style="display:none">↔ arraste a foto</div></div>
+<div class="info">
+${nomeB}
+<div class="blocos" style="grid-template-columns:${cols}"><div class="col"><div class="lb">${esc(bicho(d.especie, fem).toUpperCase())} &nbsp;•&nbsp; ${quando}</div><div class="dt">${esc(d.data)}</div><div class="tx">${esc(d.bairro)}</div></div>${dir}</div>
+</div></div>
+<div class="cx"><div class="qr">${qrSvg(linkQr(d))}</div>
+<div class="t"><div class="ch">${chamada}</div><div class="bloco" style="width:100%"><div class="fill" data-w="520" data-max="80">${esc(grande)}</div></div></div></div>
+<div class="rod"><img src="${LOGO}"><p>@cademeupetbtu</p></div>
+<div class="tes">${TESOURA}</div>
+<div class="tiras">${tiras}</div>`;
+}
+function ajustaTextos(){
+  document.querySelectorAll("#cartaz .fill").forEach(el => {
+    const alvo = parseFloat(el.dataset.w || el.parentElement.offsetWidth);
+    let max = parseFloat(el.dataset.max || 400);
+    if (st.modo === "retrato" && el.closest(".nomeb")) max = 100;
+    el.style.fontSize = "100px";
+    const w = el.offsetWidth;
+    el.style.fontSize = Math.min(max, 100 * alvo / w) + "px";
+    const sy = parseFloat(el.dataset.sy || 1);
+    const h = el.offsetHeight;
+    el.style.transformOrigin = "top center";
+    el.style.transform = "scaleY(" + sy + ")";
+    el.parentElement.style.height = (h * sy) + "px";
+  });
+}
+function ajustaAltura(){
+  const f = $("#foto"), rod = document.querySelector("#cartaz .rod");
+  const desap = f.dataset.desap === "1", ret = st.modo === "retrato";
+  const base = ret ? (desap ? 520 : 380) : (desap ? 360 : 280);
+  const ext = ret ? 110 : 70, min = ret ? 300 : 200;
+  f.style.height = base + "px";
+  const livre = (1123 - 158 - 8) - (rod.offsetTop + rod.offsetHeight);   // espaço entre o rodapé e as tirinhas
+  const miolo = $(".miolo").offsetHeight;
+  const maxH = ret ? miolo + livre : base + livre;
+  let h = Math.max(min, Math.min(base + ext, maxH));
+  if (ret) h = Math.max(h, Math.min($(".info").offsetHeight, maxH));   // foto alinha com o fim do texto
+  f.style.height = h + "px";
+}
+function aplicaModo(modo){
+  st.modo = modo;
+  $("#cartaz").classList.toggle("retrato", modo === "retrato");
+  document.querySelectorAll("#cartaz .col.dir .tx").forEach(e => e.style.setProperty("--cl", modo === "retrato" ? 7 : (e.dataset.dest ? 2 : 3)));
+  ajustaTextos(); ajustaAltura(); layoutFoto();
+}
+function escala(){
+  const larg = Math.min(794, document.documentElement.clientWidth - 24);
+  const s = larg / 794;
+  $("#prev").style.width = larg + "px";
+  $("#prev").style.height = (1123 * s) + "px";
+  $("#cartaz").style.transform = "scale(" + s + ")";
+  st.escala = s;
+}
+
+// ------------------------------------------------------------ foto: arrastar e dar zoom
+const st = {zoom:1, px:.5, py:.35, nw:0, nh:0, escala:1, fw:0, fh:0, w:0, h:0, modo:"retrato"};
+function layoutFoto(){
+  const f = $("#foto"), img = $("#ph");
+  if (!st.nw) return;
+  st.fw = f.clientWidth; st.fh = f.clientHeight;
+  const s = Math.max(st.fw / st.nw, st.fh / st.nh) * st.zoom;
+  st.w = st.nw * s; st.h = st.nh * s;
+  img.style.width = st.w + "px"; img.style.height = st.h + "px";
+  img.style.left = ((st.fw - st.w) * st.px) + "px";
+  img.style.top = ((st.fh - st.h) * st.py) + "px";
+}
+function estado(temFoto){
+  $("#txt-cab").innerHTML = temFoto
+    ? "Já deixamos pronto. <b>Arraste a foto</b> pra enquadrar do jeito que ficar melhor e depois imprima em uma folha A4."
+    : "Falta só a foto. Toque no botão abaixo e escolha a foto que você quer no cartaz.";
+  $("#escolher").style.display = temFoto ? "none" : "block";
+  $("#ajustes").style.display = temFoto ? "block" : "none";
+  $("#vazio").style.display = temFoto ? "none" : "flex";
+  $("#dica").style.display = temFoto ? "block" : "none";
+  $("#imprimir").disabled = !temFoto;
+}
+function carregaFoto(src){
+  const img = $("#ph");
+  $("#erro").style.display = "none";
+  img.onload = () => {
+    st.nw = img.naturalWidth; st.nh = img.naturalHeight; st.px = .5; st.py = .35; st.zoom = 1; $("#zoom").value = 1;
+    estado(true);
+    // escolhe o layout que aproveita mais da foto (fração visível depois do corte)
+    const desap = $("#foto").dataset.desap === "1", ar = st.nw / st.nh;
+    const frac = q => Math.min(ar / q, q / ar);
+    const fr = frac(360 / (desap ? 570 : 385)), ff = frac(714 / (desap ? 330 : 260));
+    aplicaModo(fr >= ff ? "retrato" : "faixa");
+  };
+  img.onerror = () => {
+    st.nw = 0; img.removeAttribute("src");
+    estado(false);
+    const e = $("#erro"); e.style.display = "block";
+    e.textContent = "Não consegui abrir essa foto. Toque em “Escolher a foto” e selecione outra do seu celular.";
+  };
+  if (/^https:/.test(src)) img.crossOrigin = "anonymous"; else img.removeAttribute("crossorigin");
+  img.src = src;
+}
+function ligaControles(){
+  const f = $("#foto"); let arr = null;
+  f.addEventListener("pointerdown", e => {
+    if (!st.nw) { $("#arq").click(); return; }
+    arr = {x:e.clientX, y:e.clientY, px:st.px, py:st.py};
+    f.setPointerCapture(e.pointerId); $("#dica").style.display = "none";
+  });
+  f.addEventListener("pointermove", e => {
+    if (!arr) return;
+    const k = 1 / st.escala;
+    const livreX = st.fw - st.w, livreY = st.fh - st.h;
+    if (livreX < -0.5) st.px = Math.min(1, Math.max(0, (livreX * arr.px + (e.clientX - arr.x) * k) / livreX));
+    if (livreY < -0.5) st.py = Math.min(1, Math.max(0, (livreY * arr.py + (e.clientY - arr.y) * k) / livreY));
+    layoutFoto();
+  });
+  const solta = () => { arr = null; };
+  f.addEventListener("pointerup", solta); f.addEventListener("pointercancel", solta);
+  $("#zoom").addEventListener("input", e => { st.zoom = parseFloat(e.target.value); layoutFoto(); });
+  $("#trocar").addEventListener("click", () => $("#arq").click());
+  $("#escolher").addEventListener("click", () => $("#arq").click());
+  $("#arq").addEventListener("change", e => {
+    const a = e.target.files && e.target.files[0];
+    if (a) carregaFoto(URL.createObjectURL(a));
+    e.target.value = "";
+  });
+  $("#imprimir").addEventListener("click", () => window.print());
+  addEventListener("resize", escala);
+}
+
+// ------------------------------------------------------------ arte do Instagram (mesmas medidas do render.py do robô)
+const FORM_ARTE = "zEeOBR";
+const ar = {modo:"post", px:.5, py:.35, zoom:1, i:-1, fotos:[], fundo:{}, d:null, box:null};
+const carregaImg = u => new Promise((ok, no) => { const i = new Image(); if (/^https:/.test(u)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = u; });
+function fmtCurta(q){ const m = (q || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] : (q || ""); }
+function linhaTxt(c, t, x, topo, alt){            // desenha centrado na altura da linha, como o CSS
+  const m = c.measureText(t), a = m.fontBoundingBoxAscent, b = m.fontBoundingBoxDescent;
+  c.fillText(t, x, topo + (alt - a - b) / 2 + a);
+}
+function caixa(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function cabe(c, t, peso, fam, tam, larg, min){
+  do { c.font = `${peso} ${tam}px ${fam}`; if (c.measureText(t).width <= larg) break; tam -= 2; } while (tam > min);
+  return tam;
+}
+function quebra(c, t, larg){
+  const ls = []; let l = "";
+  t.split(/\s+/).forEach(w => { const n = l ? l + " " + w : w; if (l && c.measureText(n).width > larg) { ls.push(l); l = w; } else l = n; });
+  if (l) ls.push(l); return ls;
+}
+const PIN = "M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z";
+const CAL = "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm-2 7h14v11H5V9z";
+function icone(c, p, x, y, t, cor){ c.save(); c.translate(x, y); c.scale(t / 24, t / 24); c.fillStyle = cor; c.fill(new Path2D(p), p === CAL ? "evenodd" : "nonzero"); c.restore(); }
+function desenhaArte(){
+  const cv = $("#arte"), c = cv.getContext("2d"), d = ar.d, story = ar.modo === "story", desap = d.tipo === "desaparecido";
+  const H = story ? 1920 : 1350, topo = story ? 322 : 140, ctaY = story ? 1331 : 942, maxF = story ? 677 : 470;
+  const cor = desap ? "#F27A15" : "#26D9D0", ic = desap ? "#F27A15" : "#12AFA6", BR = "#311C0A";
+  if (cv.height !== H) cv.height = H;
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
+  const fundo = ar.fundo[ar.modo];
+  c.fillStyle = "#fffef5"; c.fillRect(0, 0, 1080, H);
+  if (fundo) c.drawImage(fundo, 0, 0, 1080, H);
+  // etiqueta
+  const tag = desap ? (d.fem ? "DESAPARECIDA" : "DESAPARECIDO") : (d.fem ? "ENCONTRADA SEM TUTOR" : "ENCONTRADO SEM TUTOR");
+  const tt = desap ? 64 : 54, th = desap ? 105 : 91;
+  c.font = `400 ${tt}px Paytone`; try { c.letterSpacing = "1px"; } catch (e) {}
+  const tw = c.measureText(tag).width;
+  c.fillStyle = cor; caixa(c, 540 - tw / 2 - 40, topo, tw + 80, th, 18); c.fill();
+  c.fillStyle = desap ? "#fff" : BR; linhaTxt(c, tag, 540 - tw / 2, topo + 10, th - 16);
+  try { c.letterSpacing = "0px"; } catch (e) {}
+  // local e data (define a altura da foto)
+  const data = fmtCurta(R.quando); let ti = 38, ls;
+  c.font = `700 ${ti}px Lato`;
+  const dw = 48 + c.measureText(data).width;
+  while (true) { c.font = `700 ${ti}px Lato`; ls = quebra(c, d.bairro, 766 - 40 - dw - 50); if (ls.length <= 2 || ti <= 26) break; ti -= 2; }
+  ls = ls.slice(0, 2);
+  const ih = ls.length * 46;
+  const fy = topo + th + 30, fh = Math.min(maxF, ctaY - 28 - ih - 14 - 104 - 26 - fy);
+  // foto
+  const f = ar.fotos[ar.i];
+  c.fillStyle = cor; caixa(c, 148, fy - 9, 784, fh + 18, 35); c.fill();
+  c.save(); caixa(c, 157, fy, 766, fh, 26); c.clip(); c.fillStyle = BR; c.fillRect(157, fy, 766, fh);
+  ar.box = {x:157, y:fy, w:766, h:fh, iw:0, ih:0};
+  if (f && f.img) {
+    const s = Math.max(766 / f.img.naturalWidth, fh / f.img.naturalHeight) * ar.zoom, w = f.img.naturalWidth * s, h = f.img.naturalHeight * s;
+    ar.box.iw = w; ar.box.ih = h;
+    c.drawImage(f.img, 157 + (766 - w) * ar.px, fy + (fh - h) * ar.py, w, h);
+  }
+  c.restore();
+  // nome
+  const ny = fy + fh + 26, nome = (desap && d.nome ? d.nome : (R.especie || "Animal")).toUpperCase();
+  cabe(c, nome, 400, "Paytone", 104, 766, 20); c.fillStyle = BR;
+  linhaTxt(c, nome, 540 - c.measureText(nome).width / 2, ny, 104);
+  // linha de local e data
+  const iy = ny + 118; c.font = `700 ${ti}px Lato`;
+  const lw = Math.max(...ls.map(l => c.measureText(l).width)); let x = 540 - (50 + lw + 40 + dw) / 2;
+  icone(c, PIN, x, iy + ih / 2 - 20, 40, ic); c.fillStyle = BR; ls.forEach((l, k) => linhaTxt(c, l, x + 50, iy + k * 46, 46));
+  x += 50 + lw + 40; icone(c, CAL, x, iy + ih / 2 - 19, 38, ic); c.font = "700 38px Lato"; c.fillStyle = BR; linhaTxt(c, data, x + 48, iy, ih);
+  // contato
+  c.fillStyle = BR; caixa(c, 157, ctaY, 766, 164, 20); c.fill();
+  const t1 = desap ? "Viu esse pet? Fale com" : "É seu ou sabe de quem é? Fale com";
+  c.font = "400 33px Lato"; c.fillStyle = "#fffef5"; linhaTxt(c, t1, 540 - c.measureText(t1).width / 2, ctaY + 20, 40);
+  const at = "@" + d.insta; cabe(c, at, 400, "Paytone", 60, 710, 20); c.fillStyle = cor;
+  linhaTxt(c, at, 540 - c.measureText(at).width / 2, ctaY + 60, 84);
+  const g = $("#pega").style;
+  g.left = 157 / 10.8 + "%"; g.width = 766 / 10.8 + "%"; g.top = fy / H * 100 + "%"; g.height = fh / H * 100 + "%";
+}
+const SID = (P.get("sid") || "").trim(), PODE = /^[A-Za-z0-9]{4,20}$/.test(SID);
+function mudou(){ $("#envia").style.display = "none"; $("#enviar").style.display = PODE ? "block" : "none"; desenhaArte(); }
+function escolheFoto(i){
+  ar.i = i; ar.px = .5; ar.py = .35; ar.zoom = 1; $("#zoom-arte").value = 1;
+  document.querySelectorAll("#minis img").forEach(m => m.classList.toggle("on", +m.dataset.i === i));
+  mudou();
+}
+function textoLegenda(){
+  const d = ar.d, desap = d.tipo === "desaparecido", cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const l = [desap ? (d.fem ? "[DESAPARECIDA]" : "[DESAPARECIDO]") : (d.fem ? "[ENCONTRADA SEM TUTOR]" : "[ENCONTRADO SEM TUTOR]")];
+  if (desap && d.nome) l.push("Nome: " + cap(d.nome));
+  l.push("Espécie: " + (R.especie || "Animal"), "📍 Onde: " + R.onde, "📅 Quando: " + fmtCurta(R.quando));
+  if (d.destaque) l.push("", "⚠️ Importante: " + d.destaque);
+  if (d.como) l.push("", d.como);
+  l.push("", (desap ? "Viu esse pet? Fale com @" : "É seu ou sabe de quem é? Fale com @") + d.insta, "", "Compartilhe pra ajudar! 🧡 Via @cademeupetbtu", "#Botucatu #PetPerdido #CadeMeuPet");
+  return l.join("\n");
+}
+function avisoArte(t){ const e = $("#erro-arte"); e.textContent = t; e.style.display = t ? "block" : "none"; }
+async function iniciaArte(d, urls){
+  ar.d = d;
+  const tipo = d.tipo === "desaparecido" ? "desaparecido" : "encontrado";
+  const [post, story, ...fs] = await Promise.all([carregaImg(`post_${tipo}.jpg`).catch(() => null), carregaImg(`story_${tipo}.jpg`).catch(() => null),
+    ...urls.map(u => carregaImg(u).catch(() => null))]);
+  ar.fundo = {post, story}; ar.fotos = fs.map(img => ({img}));
+  const boa = fs.findIndex(Boolean);
+  if (boa < 0 || !post || !story) return;                // foto que o navegador não abre: fica só o cartaz
+  if (document.fonts && document.fonts.load) await Promise.all(["400 60px Paytone", "400 33px Lato", "700 38px Lato"].map(f => document.fonts.load(f))).catch(() => {});
+  if (fs.filter(Boolean).length > 1) fs.forEach((img, i) => {
+    if (!img) return;
+    const m = new Image(); m.src = img.src; m.crossOrigin = "anonymous"; m.alt = "Foto " + (i + 1); m.dataset.i = i; m.onclick = () => escolheFoto(i); $("#minis").appendChild(m);
+  });
+  $("#sec-arte").style.display = "block"; $("#h-cartaz").textContent = "2. Seu cartaz pra colar na rua";
+  escolheFoto(boa);
+  const modo = m => { ar.modo = m; $("#m-post").classList.toggle("on", m === "post"); $("#m-story").classList.toggle("on", m === "story"); desenhaArte(); };
+  $("#m-post").onclick = () => modo("post"); $("#m-story").onclick = () => modo("story");
+  $("#zoom-arte").oninput = e => { ar.zoom = parseFloat(e.target.value); mudou(); };
+  let a = null; const g = $("#pega");
+  g.addEventListener("pointerdown", e => { a = {x:e.clientX, y:e.clientY, px:ar.px, py:ar.py}; g.setPointerCapture(e.pointerId); });
+  g.addEventListener("pointermove", e => {
+    if (!a) return;
+    const k = 1080 / $("#arte").clientWidth, lx = ar.box.w - ar.box.iw, ly = ar.box.h - ar.box.ih, lim = v => Math.min(1, Math.max(0, v));
+    if (lx < -.5) ar.px = lim(a.px + (e.clientX - a.x) * k / lx);
+    if (ly < -.5) ar.py = lim(a.py + (e.clientY - a.y) * k / ly);
+    mudou();
+  });
+  ["pointerup", "pointercancel"].forEach(n => g.addEventListener(n, () => { a = null; }));
+  $("#enviar").onclick = () => {
+    const n = v => Math.round(v * 1000);
+    const aj = [SID, ar.i, n(ar.px), n(ar.py), n(ar.zoom)].join("_");
+    $("#envia").src = `https://tally.so/embed/${FORM_ARTE}?hideTitle=1&transparentBackground=1&alignLeft=1&ajuste=${aj}`;
+    $("#envia").style.display = "block"; $("#enviar").style.display = "none";
+  };
+  $("#salvar").onclick = () => $("#arte").toBlob(async b => {
+    if (!b) return avisoArte("Não consegui gerar a imagem. Tire um print da arte.");
+    const nome = `cademeupet-${ar.modo}.jpg`, arq = new File([b], nome, {type:"image/jpeg"});
+    if (navigator.canShare && navigator.canShare({files:[arq]}) && matchMedia("(pointer:coarse)").matches) {
+      try { await navigator.share({files:[arq]}); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = nome; l.click();
+  }, "image/jpeg", .93);
+  $("#copiar").onclick = async () => {
+    try { await navigator.clipboard.writeText(textoLegenda()); $("#copiar").textContent = "Legenda copiada ✓"; }
+    catch (e) { avisoArte("Não consegui copiar neste navegador."); }
+  };
+}
+
+// ------------------------------------------------------------ início
+function inicia(){
+  const d = dadosCartaz();
+  if (!d.tipo || d.tipo === "voltou") return;          // só mostra o "Recebemos!"
+  $("#cartaz").innerHTML = htmlCartaz(d);
+  if (d.tipo !== "desaparecido") $("#li-voltou").style.display = "none";
+  ["#cab-cartaz","#prev","#controles"].forEach(s => $(s).style.display = "block");
+  escala();
+  ligaControles();
+  estado(false);
+  const us = urlsFotos();
+  if (us.length) carregaFoto(us[0]);
+  if (us.length) iniciaArte(d, us);
+  const fontes = document.fonts && document.fonts.load
+    ? Promise.all(["100px Anton", "700 20px Lato", "900 20px Lato"].map(f => document.fonts.load(f))).catch(() => {})
+    : Promise.resolve();
+  fontes.then(() => aplicaModo(st.modo));
+}
+inicia();
+})();
+</script>
+</body>
+</html>

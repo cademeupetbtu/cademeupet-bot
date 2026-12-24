@@ -37,6 +37,7 @@ TG = os.environ["TELEGRAM_TOKEN"]
 TALLY = os.environ["TALLY_API_KEY"]
 IG_TOKEN = os.environ["IG_TOKEN"]
 FORM_ID = os.environ.get("TALLY_FORM_ID", "Kp1oLD")
+FORM_ARTE = "zEeOBR"  # formulário auxiliar: enquadramento da foto escolhido pela pessoa
 IG_USER = os.environ.get("IG_USER_ID", "17841460628568656")
 LOCATION_ID = os.environ.get("IG_LOCATION_ID", "").strip()
 REPO = os.environ.get("GITHUB_REPOSITORY", "cademeupetbtu/cademeupet-bot")
@@ -157,12 +158,12 @@ def tg_drop_buttons(chat, msg_id, note=None):
 
 
 # ---------------------------------------------------------------- tally
-def tally_submissions():
+def tally_submissions(form=None):
     out, page = [], 1
     while True:
         def buscar():
             r = requests.get(
-                f"https://api.tally.so/forms/{FORM_ID}/submissions",
+                f"https://api.tally.so/forms/{form or FORM_ID}/submissions",
                 params={"filter": "completed", "page": page, "limit": 100},
                 headers={"Authorization": f"Bearer {TALLY}"}, timeout=60)
             r.raise_for_status()
@@ -172,6 +173,24 @@ def tally_submissions():
         if not j.get("hasMore"):
             return out
         page += 1
+
+
+def ler_ajustes():
+    """Enquadramentos enviados pela página: {pedido: {id, foto, corte:[px, py, zoom]}} (vale o mais recente)."""
+    try:
+        subs = tally_submissions(FORM_ARTE)
+    except Exception as e:
+        log("ajustes de arte indisponíveis:", e)
+        return {}
+    out = {}
+    for s in sorted(subs, key=lambda x: x.get("submittedAt", "")):
+        m = re.search(r'"([A-Za-z0-9]{4,20})_(\d)_(\d{1,4})_(\d{1,4})_(\d{4})"', json.dumps(s.get("responses", [])))
+        if not m:
+            continue
+        px, py, zoom = (int(m.group(i)) / 1000 for i in (3, 4, 5))
+        if px <= 1 and py <= 1 and 1 <= zoom <= 3:
+            out[m.group(1)] = {"id": s["id"], "foto": int(m.group(2)), "corte": [px, py, zoom]}
+    return out
 
 
 def eh_femea(sexo, como):
@@ -295,7 +314,7 @@ def dados_arte(ans):
     return {
         "tipo": ans["tipo"], "nome": ans["nome"] or ans["especie"], "especie": ans["especie"],
         "bairro": local_arte(ans["onde"]), "data": fmt_data(ans["quando"]), "contato": ans["insta"] or "cademeupetbtu",
-        "femea": ans.get("femea", False),
+        "femea": ans.get("femea", False), "ajuste": ans.get("ajuste"),
     }
 
 
@@ -412,12 +431,16 @@ def enviar_previa(st, chat, sid, ans):
         tg_text(chat, f"⚠️ Pedido {sid}: não consegui baixar as fotos. Confira no Tally.")
         caso["status"] = "erro"
         return
+    if caso.get("ajuste") and len(fotos) != len(ans["fotos"][:5]):
+        caso.pop("ajuste")  # alguma foto não baixou: a numeração não bate mais
     capa = caso.get("capa", 0) % len(fotos)
+    ans["ajuste"] = caso.get("ajuste")
     arte = arte_feed(sid, ans, fotos, capa)
     tg_photos(chat, [arte] + fotos[:9])
     fem = ans.get("femea")
     tipo = ("🔴 DESAPARECIDA" if fem else "🔴 DESAPARECIDO") if ans["tipo"] == "desaparecido" else ("🟢 ENCONTRADA SEM TUTOR" if fem else "🟢 ENCONTRADO SEM TUTOR")
     info = (f"{tipo}  •  pedido {sid}\n"
+            + ("📐 Foto já ajustada por quem pediu\n" if caso.get("ajuste") else "") +
             f"WhatsApp: {ans['whats'] or '—'} (cartaz: {ans['cartaz'] or '—'})\n\n"
             f"LEGENDA:\n{legenda(ans)}")
     botoes = [[{"text": "✅ Publicar", "callback_data": f"a:{sid}"},
@@ -433,6 +456,7 @@ def aprovar_post(st, chat, sid, ans):
     caso = st["casos"][sid]
     fotos = preparar_fotos(sid, ans["fotos"])
     capa = caso.get("capa", 0) % len(fotos)
+    ans["ajuste"] = caso.get("ajuste")
     arte = arte_feed(sid, ans, fotos, capa)
     pasta = MEDIA / sid
     pasta.mkdir(parents=True, exist_ok=True)
@@ -752,6 +776,7 @@ def main():
                 tg_drop_buttons(chat, caso.get("msg"), "❌ Recusado. Não vai ser publicado.")
             elif tipo == "c":
                 caso["capa"] = caso.get("capa", 0) + 1
+                caso.pop("ajuste", None)
                 tg_drop_buttons(chat, caso.get("msg"))
                 enviar_previa(st, chat, sid, ans)
             elif tipo == "a":
@@ -765,12 +790,34 @@ def main():
             tg_text(chat, f"⚠️ Erro no pedido {sid}: {e}\nOs botões continuam valendo, tente de novo depois.")
         save_state(st)
 
+    # 1b) enquadramento enviado por quem fez o pedido
+    em_jogo = [k for k in subs if st["casos"].get(k, {"status": "aguardando"}).get("status") == "aguardando"]
+    ajustes = ler_ajustes() if em_jogo else {}
+    for sid in em_jogo:
+        aj, caso = ajustes.get(sid), st["casos"].get(sid)
+        if not aj or not caso or caso.get("ajuste_id") == aj["id"]:
+            continue
+        ans = answers(subs[sid])
+        if ans["tipo"] == "voltou" or aj["foto"] >= len(ans["fotos"]):
+            continue
+        try:
+            tg_drop_buttons(chat, caso.get("msg"), "📐 A pessoa ajustou a foto. Use a versão nova abaixo.")
+            caso.update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=aj["foto"])
+            enviar_previa(st, chat, sid, ans)
+        except Exception as e:
+            log("erro ajuste", sid, e)
+            tg_text(chat, f"⚠️ Erro ao refazer a arte do pedido {sid}: {e}")
+        save_state(st)
+
     # 2) pedidos novos
     for sid, sub in sorted(subs.items(), key=lambda kv: kv[1].get("submittedAt", "")):
         if sid in st["casos"]:
             continue
         st["casos"][sid] = {"status": "novo"}
         ans = answers(sub)
+        aj = ajustes.get(sid)
+        if aj and aj["foto"] < len(ans["fotos"]):
+            st["casos"][sid].update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=aj["foto"])
         try:
             if ans["tipo"] == "voltou":
                 enviar_previa_voltou(st, chat, sid, ans)

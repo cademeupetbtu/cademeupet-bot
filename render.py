@@ -96,6 +96,7 @@ body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
 .card::before{{inset:72px 100px 81px 97px !important}}
 .tag{{{tag_css};font-family:Lilita;font-size:{64 if desap else 54}px;letter-spacing:1px;padding:10px 40px 6px;border-radius:18px;white-space:nowrap}}
 .foto{{margin-top:30px;width:766px;height:{fh}px;border-radius:26px;overflow:hidden;background:var(--br);outline:10px solid {ac};outline-offset:-1px}}
+.foto{{position:relative}}
 .foto img{{width:100%;height:100%;object-fit:cover;object-position:center 35%}}
 .nomebox{{width:766px;text-align:center;margin-top:26px}}
 .nome{{font-family:Lilita;font-size:104px;line-height:1;display:inline-block;text-transform:uppercase}}
@@ -145,21 +146,29 @@ h1{{font-family:Lilita;font-weight:400;font-size:132px;line-height:.95;text-alig
 <img class="logo" src="{b64(A/'logo.png')}">
 </body></html>"""
 
-def _render(markup, w, h, out):
+AJUSTE_JS = """
+([px,py,zoom])=>{const f=document.querySelector('.foto'),i=f.querySelector('img');
+ const s=Math.max(f.clientWidth/i.naturalWidth,f.clientHeight/i.naturalHeight)*zoom,w=i.naturalWidth*s,h=i.naturalHeight*s;
+ i.style.cssText=`position:absolute;max-width:none;width:${w}px;height:${h}px;left:${(f.clientWidth-w)*px}px;top:${(f.clientHeight-h)*py}px`;}
+"""
+
+def _render(markup, w, h, out, ajuste=None):
     with sync_playwright() as p:
         b = p.chromium.launch(channel=os.environ.get("PW_CHANNEL") or None)
         pg = b.new_page(viewport={"width": w, "height": h})
         pg.set_content(markup)
         pg.evaluate("document.fonts.ready.then(() => true)")
         pg.evaluate(FIT_JS)
+        if ajuste:
+            pg.evaluate(AJUSTE_JS, ajuste)
         pg.screenshot(path=str(out), type="png")
         b.close()
 
 def render_feed(d, foto, out):
-    _render(feed_html(d, foto), 1080, 1350, out)
+    _render(feed_html(d, foto), 1080, 1350, out, d.get("ajuste"))
 
 def render_story_caso(d, foto, out):
-    _render(feed_html(d, foto, story=True), 1080, 1920, out)
+    _render(feed_html(d, foto, story=True), 1080, 1920, out, d.get("ajuste"))
 
 def render_story_encontrado(d, foto, out):
     _render(story_html(d, foto), 1080, 1920, out)
