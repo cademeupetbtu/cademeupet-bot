@@ -93,12 +93,31 @@ def fmt_data(s):
 
 
 # ---------------------------------------------------------------- telegram
+def com_tentativas(fn, vezes=3):
+    """Repete uma chamada de rede que falhou por instabilidade (só para leituras)."""
+    for i in range(vezes):
+        try:
+            return fn()
+        except (requests.RequestException, ValueError):
+            if i == vezes - 1:
+                raise
+            time.sleep(2 * (i + 1))
+
+
+SEGURAS = {"getUpdates", "getWebhookInfo", "answerCallbackQuery", "editMessageReplyMarkup"}
+
+
 def tg(method, files=None, **params):
     for k, v in list(params.items()):
         if isinstance(v, (dict, list)):
             params[k] = json.dumps(v, ensure_ascii=False)
-    r = requests.post(f"https://api.telegram.org/bot{TG}/{method}", data=params, files=files, timeout=60)
-    j = r.json()
+
+    def chamar():
+        r = requests.post(f"https://api.telegram.org/bot{TG}/{method}", data=params, files=files, timeout=60)
+        return r.json()
+
+    # enviar mensagem/foto não se repete (podia duplicar); ler cliques e responder pode
+    j = com_tentativas(chamar) if method in SEGURAS else chamar()
     if not j.get("ok"):
         log("telegram erro", method, j)
     return j.get("result")
@@ -141,12 +160,14 @@ def tg_drop_buttons(chat, msg_id, note=None):
 def tally_submissions():
     out, page = [], 1
     while True:
-        r = requests.get(
-            f"https://api.tally.so/forms/{FORM_ID}/submissions",
-            params={"filter": "completed", "page": page, "limit": 100},
-            headers={"Authorization": f"Bearer {TALLY}"}, timeout=60)
-        r.raise_for_status()
-        j = r.json()
+        def buscar():
+            r = requests.get(
+                f"https://api.tally.so/forms/{FORM_ID}/submissions",
+                params={"filter": "completed", "page": page, "limit": 100},
+                headers={"Authorization": f"Bearer {TALLY}"}, timeout=60)
+            r.raise_for_status()
+            return r.json()
+        j = com_tentativas(buscar, vezes=4)
         out += j.get("submissions", [])
         if not j.get("hasMore"):
             return out
@@ -769,13 +790,44 @@ def main():
     hoje = datetime.now(timezone.utc).strftime("%Y-%m")
     if st.get("vivo") != hoje:
         st["vivo"] = hoje
+    erro_antes = st.pop("erro", None)
     save_state(st)
     git_commit_push("atualiza estado")
+    if erro_antes and erro_antes.get("seguidos", 0) >= 3 and chat:
+        tg_text(chat, "✅ O robô voltou a funcionar.")
 
 
-if __name__ == "__main__":
+def registra_erro(e):
+    """Falhas passageiras (rede, API fora do ar) não devem encher o e-mail do GitHub.
+    Guarda o erro; só avisa no Telegram se repetir várias vezes seguidas."""
+    try:
+        st = load_state()
+    except Exception as e2:
+        log("estado ilegível, nada salvo:", e2)
+        return
+    seguidos = (st.get("erro") or {}).get("seguidos", 0) + 1
+    st["erro"] = {"seguidos": seguidos, "msg": f"{type(e).__name__}: {e}"[:300],
+                  "quando": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}
+    save_state(st)
+    chat = os.environ.get("TELEGRAM_CHAT_ID") or st.get("chat")
+    if seguidos in (3, 30, 360) and chat:
+        try:
+            tg_text(chat, f"⚠️ O robô falhou {seguidos} vezes seguidas.\nÚltimo erro: {st['erro']['msg']}")
+        except Exception as e2:
+            log("não consegui avisar:", e2)
+    try:
+        git_commit_push("erro do robo")
+    except Exception as e2:
+        log("não consegui salvar o erro:", e2)
+
+
+def executa():
     try:
         main()
     except Exception as e:
-        log("falha geral:", e)
-        sys.exit(1)
+        log("falha geral:", repr(e))
+        registra_erro(e)
+
+
+if __name__ == "__main__":
+    executa()
