@@ -43,8 +43,15 @@
    "tipo": "desaparecido"
   },
   "NqKMOyO": {
+   "em": "2026-12-25",
+   "especie": "Cachorro",
+   "ig": "18127642492947675",
+   "insta": "riane_varotto",
+   "link": "https://www.instagram.com/p/DhYGDkBJWcD/",
    "msg": 82,
-   "status": "aguardando"
+   "nome": "Walle",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "PRKQjPQ": {
    "em": "2026-12-08",
@@ -82,6 +89,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397664,
+ "offset": 41397665,
  "vivo": "2026-12"
 }
