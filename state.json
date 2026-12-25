@@ -23,7 +23,7 @@
   },
   "2jqbzAg": {
    "msg": 68,
-   "status": "aguardando"
+   "status": "recusado"
   },
   "DqL72X5": {
    "capa": 2,
@@ -67,6 +67,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397662,
+ "offset": 41397663,
  "vivo": "2026-12"
 }
