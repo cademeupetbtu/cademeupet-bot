@@ -81,8 +81,8 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 .rod img{height:46px}
 .rod p{font-size:24px;font-weight:900;margin:0}
 .tiras{position:absolute;left:0;right:0;bottom:0;height:158px;display:flex;border-top:2px dashed #000}
-.tira{flex:1;border-left:2px dashed #000;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0}
-.tira:first-child{border-left:0}
+.tira{flex:1;border-right:2px dashed #000;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0}
+.tira:first-child{border-right:0}
 .tira b{font-weight:900;font-size:18px;white-space:nowrap}
 .tes{position:absolute;left:8px;bottom:162px;background:#fff;padding:0 4px 0 2px}
 @media print{
@@ -103,17 +103,17 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 
 <div class="ui" id="sec-arte" style="display:none">
   <h2>1. A arte do Instagram</h2>
-  <p><b>Arraste a foto</b> até o rostinho aparecer bem. Quando estiver boa, envie pra gente. Você também já pode postar no seu perfil.</p>
+  <p id="txt-arte"><b>Arraste a foto</b> até o rostinho aparecer bem. Quando estiver boa, envie pra gente. Você também já pode postar no seu perfil.</p>
   <div class="sel"><button type="button" id="m-post" class="on">Post</button><button type="button" id="m-story">Story</button></div>
   <div id="arte-box"><canvas id="arte" width="1080" height="1350"></canvas><div id="pega"></div></div>
   <div id="minis"></div>
-  <div class="zoom"><span>Zoom da foto</span><input id="zoom-arte" type="range" min="1" max="3" step="0.05" value="1"></div>
+  <button class="btn pri" id="local" type="button" style="display:none">Escolher a foto do pet</button>
+  <div class="zoom" id="z-arte"><span>Zoom da foto</span><input id="zoom-arte" type="range" min="1" max="3" step="0.05" value="1"></div>
   <button class="btn pri" id="enviar" type="button">Ficou boa! Enviar pro Cadê Meu Pet</button>
   <p id="falta" style="display:none;margin:14px 0 0"><b>Falta só 1 toque:</b> aperte “Enviar arte” aqui embaixo.</p>
   <iframe id="envia" title="Enviar arte" style="display:none"></iframe>
   <button class="btn sec" id="salvar" type="button">Postar ou salvar a arte</button>
   <button class="btn sec" id="copiar" type="button">Copiar a legenda</button>
-  <button class="btn sec" id="local" type="button" style="display:none">Escolher uma foto do celular</button>
   <input type="file" id="arq-arte" accept="image/*" hidden>
   <div class="erro" id="erro-arte"></div>
 </div>
@@ -2724,7 +2724,7 @@ function ligaControles(){
   $("#escolher").addEventListener("click", () => $("#arq").click());
   $("#arq").addEventListener("change", e => {
     const a = e.target.files && e.target.files[0];
-    if (a) carregaFoto(URL.createObjectURL(a));
+    if (a) { st.daArte = false; carregaFoto(URL.createObjectURL(a)); if (!ar.fotos[ar.i]) usaFotoLocal(a).catch(() => {}); }
     e.target.value = "";
   });
   $("#imprimir").addEventListener("click", salvaCartaz);
@@ -2793,7 +2793,7 @@ function desenhaArte(){
     ar.box.iw = w; ar.box.ih = h;
     c.drawImage(f.img, 157 + (766 - w) * ar.px, fy + (fh - h) * ar.py, w, h);
   } else {
-    const t = ar.falhou ? "Não consegui abrir a foto" : "Carregando a foto…"; c.font = "700 40px Lato"; c.fillStyle = "#fffef5";
+    const t = ar.semLink ? "Toque aqui pra escolher a foto" : ar.falhou ? "Não consegui abrir a foto" : "Carregando a foto…"; c.font = "700 40px Lato"; c.fillStyle = "#fffef5";
     linhaTxt(c, t, 540 - c.measureText(t).width / 2, fy + fh / 2 - 25, 50);
   }
   c.restore();
@@ -2816,7 +2816,35 @@ function desenhaArte(){
   g.left = 157 / 10.8 + "%"; g.width = 766 / 10.8 + "%"; g.top = fy / H * 100 + "%"; g.height = fh / H * 100 + "%";
 }
 const SID = (P.get("sid") || "").trim(), PODE = /^[A-Za-z0-9]{4,20}$/.test(SID);
-function mudou(){ $("#envia").style.display = $("#falta").style.display = "none"; $("#enviar").style.display = PODE && ar.i >= 0 && ar.i < 5 ? "block" : "none"; desenhaArte(); }
+function mudou(){ $("#envia").style.display = $("#falta").style.display = "none"; const f = ar.fotos[ar.i]; $("#enviar").style.display = PODE && f && (ar.i < 5 || f.dig) ? "block" : "none"; botoesArte(); desenhaArte(); }
+function botoesArte(){                                    // sem foto, só aparece o botão de escolher
+  const tem = !!ar.fotos[ar.i], l = $("#local");
+  ["#z-arte", "#salvar", "#copiar"].forEach(q => { $(q).style.display = tem ? "" : "none"; });
+  l.style.display = ar.semLink || ar.falhou ? "block" : "none";
+  l.className = "btn " + (tem ? "sec" : "pri"); l.textContent = tem ? "Trocar a foto" : "Escolher a foto do pet";
+}
+// impressão digital de 64 bits: o robô calcula igual e descobre qual foto do pedido é esta
+function digital(img){
+  let w = img.naturalWidth, h = img.naturalHeight, o = img;
+  while (w > 288 || h > 256) {                            // reduz pela metade por vez, pra não perder detalhe
+    w = Math.max(144, Math.round(w / 2)); h = Math.max(128, Math.round(h / 2));
+    const n = document.createElement("canvas"); n.width = w; n.height = h; n.getContext("2d").drawImage(o, 0, 0, w, h); o = n;
+  }
+  const c = document.createElement("canvas"); c.width = 144; c.height = 128;
+  const x = c.getContext("2d"); x.drawImage(o, 0, 0, 144, 128);
+  const p = x.getImageData(0, 0, 144, 128).data, g = new Array(72).fill(0);
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 144; i++) { const k = (j * 144 + i) * 4; g[(j >> 4) * 9 + (i >> 4)] += .299 * p[k] + .587 * p[k + 1] + .114 * p[k + 2]; }
+  let hex = "";
+  for (let y = 0; y < 8; y++) { let b = 0; for (let i = 0; i < 8; i++) b = b * 2 + (g[y * 9 + i] > g[y * 9 + i + 1] ? 1 : 0); hex += b.toString(16).padStart(2, "0"); }
+  return "h" + hex;
+}
+async function usaFotoLocal(arquivo){
+  const img = await carregaUma(URL.createObjectURL(arquivo)), k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas"); c.width = c.naturalWidth = Math.round(img.naturalWidth * k); c.height = c.naturalHeight = Math.round(img.naturalHeight * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  let dig = ""; try { dig = digital(c); } catch (e) {}
+  avisoArte(""); ar.fotos[9] = {img:c, dig}; escolheFoto(9);
+}
 function escolheFoto(i){
   ar.i = i; ar.px = .5; ar.py = .35; ar.zoom = 1; $("#zoom-arte").value = 1;
   document.querySelectorAll("#minis img").forEach(m => m.classList.toggle("on", +m.dataset.i === i));
@@ -2837,8 +2865,9 @@ async function iniciaArte(d, urls){
   ar.d = d;
   const tipo = d.tipo === "desaparecido" ? "desaparecido" : "encontrado";
   $("#sec-arte").style.display = "block"; $("#h-cartaz").textContent = "2. Seu cartaz pra colar na rua";
-  $("#enviar").style.display = "none";
-  ligaArte();
+  ar.semLink = !urls.length;                              // o Tally nem sempre manda o link da foto
+  if (ar.semLink) $("#txt-arte").innerHTML = "Escolha <b>a mesma foto que você mandou no formulário</b> e arraste até o rostinho aparecer bem. Ela já entra no cartaz também.";
+  ligaArte(); mudou();
   const fundos = Promise.all(["post", "story"].map(m => carregaImg(`${m}_${tipo}.jpg`).then(i => { ar.fundo[m] = i; }).catch(() => {})));
   const fontes = document.fonts && document.fonts.load
     ? Promise.all(["400 60px Paytone", "400 33px Lato", "700 38px Lato"].map(f => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
@@ -2852,7 +2881,7 @@ async function iniciaArte(d, urls){
     if (!boas++) escolheFoto(i);
     $("#minis").style.display = boas > 1 ? "flex" : "none";
   }
-  if (!boas && ar.i < 0) { ar.falhou = true; $("#local").style.display = "block"; desenhaArte(); }
+  if (urls.length && !boas && ar.i < 0) { ar.falhou = true; mudou(); }
 }
 function mostraImagem(cv, titulo){                        // plano B: qualquer navegador deixa salvar uma imagem segurando o dedo
   $("#ov-img").src = cv.toDataURL("image/jpeg", .92); $("#ov-t").textContent = titulo; $("#ov").style.display = "block";
@@ -2951,7 +2980,8 @@ function ligaArte(){
   $("#m-post").onclick = () => modo("post"); $("#m-story").onclick = () => modo("story");
   $("#zoom-arte").oninput = e => { ar.zoom = parseFloat(e.target.value); mudou(); };
   let a = null; const g = $("#pega");
-  g.addEventListener("pointerdown", e => { a = {x:e.clientX, y:e.clientY, px:ar.px, py:ar.py}; g.setPointerCapture(e.pointerId); });
+  g.addEventListener("click", () => { if (!ar.fotos[ar.i] && (ar.semLink || ar.falhou)) $("#arq-arte").click(); });
+  g.addEventListener("pointerdown", e => { if (!ar.fotos[ar.i]) return; a = {x:e.clientX, y:e.clientY, px:ar.px, py:ar.py}; g.setPointerCapture(e.pointerId); });
   g.addEventListener("pointermove", e => {
     if (!a) return;
     const k = 1080 / $("#arte").clientWidth, lx = ar.box.w - ar.box.iw, ly = ar.box.h - ar.box.ih, lim = v => Math.min(1, Math.max(0, v));
@@ -2962,7 +2992,7 @@ function ligaArte(){
   ["pointerup", "pointercancel"].forEach(n => g.addEventListener(n, () => { a = null; }));
   $("#enviar").onclick = () => {
     const n = v => Math.round(v * 1000);
-    const aj = [SID, ar.i, n(ar.px), n(ar.py), n(ar.zoom)].join("_");
+    const aj = [SID, ar.i < 5 ? ar.i : ar.fotos[ar.i].dig, n(ar.px), n(ar.py), n(ar.zoom)].join("_");
     $("#envia").src = `https://tally.so/embed/${FORM_ARTE}?hideTitle=1&transparentBackground=1&alignLeft=1&ajuste=${aj}`;
     $("#envia").style.display = $("#falta").style.display = "block"; $("#enviar").style.display = "none";
   };
@@ -2975,7 +3005,7 @@ function ligaArte(){
   $("#local").onclick = () => $("#arq-arte").click();
   $("#arq-arte").onchange = async e => {
     const a = e.target.files && e.target.files[0]; e.target.value = ""; if (!a) return;
-    try { ar.fotos[9] = {img: await carregaUma(URL.createObjectURL(a))}; escolheFoto(9); } catch (x) { avisoArte("Não consegui abrir essa foto. Tente outra."); }
+    try { await usaFotoLocal(a); if (!st.nw || st.daArte) { st.daArte = true; carregaFoto(URL.createObjectURL(a)); } } catch (x) { avisoArte("Não consegui abrir essa foto. Tente outra."); }
   };
   $("#copiar").onclick = async () => {
     try { await navigator.clipboard.writeText(textoLegenda()); $("#copiar").textContent = "Legenda copiada ✓"; }
@@ -2995,7 +3025,7 @@ function inicia(){
   estado(false);
   const us = urlsFotos();
   if (us.length) carregaFoto(us[0]);
-  if (us.length) iniciaArte(d, us);
+  iniciaArte(d, us);
   const fontes = document.fonts && document.fonts.load
     ? Promise.all(["100px Anton", "700 20px Lato", "900 20px Lato"].map(f => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
