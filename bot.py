@@ -95,7 +95,7 @@ def fmt_data(s):
 
 # ---------------------------------------------------------------- telegram
 def com_tentativas(fn, vezes=3):
-    """Repete uma chamada de rede que falhou por instabilidade (só para leituras)."""
+    """Repete uma chamada de rede que falhou por instabilidade (só para o que pode repetir)."""
     for i in range(vezes):
         try:
             return fn()
@@ -105,20 +105,19 @@ def com_tentativas(fn, vezes=3):
             time.sleep(2 * (i + 1))
 
 
-SEGURAS = {"getUpdates", "getWebhookInfo", "answerCallbackQuery", "editMessageReplyMarkup"}
-
-
 def tg(method, files=None, **params):
     for k, v in list(params.items()):
         if isinstance(v, (dict, list)):
             params[k] = json.dumps(v, ensure_ascii=False)
 
     def chamar():
+        for f in (files or {}).values():
+            f.seek(0)
         r = requests.post(f"https://api.telegram.org/bot{TG}/{method}", data=params, files=files, timeout=60)
         return r.json()
 
-    # enviar mensagem/foto não se repete (podia duplicar); ler cliques e responder pode
-    j = com_tentativas(chamar) if method in SEGURAS else chamar()
+    # no pior caso chega um aviso repetido; sem repetir, um pedido podia se perder
+    j = com_tentativas(chamar)
     if not j.get("ok"):
         log("telegram erro", method, j)
     return j.get("result")
@@ -184,12 +183,12 @@ def ler_ajustes():
         return {}
     out = {}
     for s in sorted(subs, key=lambda x: x.get("submittedAt", "")):
-        m = re.search(r'"([A-Za-z0-9]{4,20})_(\d)_(\d{1,4})_(\d{1,4})_(\d{4})"', json.dumps(s.get("responses", [])))
+        m = re.search(r'"([A-Za-z0-9]{4,20})_(\d|h[0-9a-f]{16})_(\d{1,4})_(\d{1,4})_(\d{4})"', json.dumps(s.get("responses", [])))
         if not m:
             continue
         px, py, zoom = (int(m.group(i)) / 1000 for i in (3, 4, 5))
         if px <= 1 and py <= 1 and 1 <= zoom <= 3:
-            out[m.group(1)] = {"id": s["id"], "foto": int(m.group(2)), "corte": [px, py, zoom]}
+            out[m.group(1)] = {"id": s["id"], "foto": m.group(2), "corte": [px, py, zoom]}
     return out
 
 
@@ -286,6 +285,24 @@ def preparar_fotos(sid, urls):
     return out
 
 
+def digital_foto(p):
+    """Impressão digital de 64 bits da foto (a página calcula igual): claro/escuro entre vizinhos numa grade 9x8."""
+    with Image.open(p) as im:
+        g = list(im.convert("L").resize((9, 8), Image.BOX).getdata())
+    return int("".join("1" if g[y * 9 + x] > g[y * 9 + x + 1] else "0" for y in range(8) for x in range(8)), 2)
+
+
+def foto_do_ajuste(sid, ans, aj):
+    """Qual foto do pedido a pessoa enquadrou: pelo número ou pela impressão digital. None se não veio no pedido."""
+    f = aj["foto"]
+    if not f.startswith("h"):
+        return int(f) if int(f) < len(ans["fotos"]) else None
+    alvo = int(f[1:], 16)
+    difs = [(bin(digital_foto(p) ^ alvo).count("1"), i) for i, p in enumerate(preparar_fotos(sid, ans["fotos"]))]
+    log("ajuste", sid, "diferença por foto:", difs)
+    return min(difs)[1] if difs and min(difs)[0] <= 8 else None
+
+
 def local_arte(onde, limite=50):
     """Local para a arte: partes inteiras separadas por virgula, sem cortar palavra, sempre terminando em Botucatu."""
     partes = [x.strip(" .-–") for x in re.split(r"[,;]| - | – ", onde or "") if x.strip(" .-–")]
@@ -354,8 +371,9 @@ def legenda(ans):
 # ---------------------------------------------------------------- instagram
 def ig_post(path, **params):
     params["access_token"] = IG_TOKEN
-    r = requests.post(f"{GRAPH}/{path}", data=params, timeout=120)
-    j = r.json()
+    # preparar mídia pode repetir (rascunho sem uso não aparece); publicar, nunca: ver ig_publicar
+    chamar = lambda: requests.post(f"{GRAPH}/{path}", data=params, timeout=120).json()
+    j = chamar() if path.endswith("media_publish") else com_tentativas(chamar)
     if "error" in j:
         raise RuntimeError(f"Instagram: {j['error'].get('message')}")
     return j
@@ -363,7 +381,33 @@ def ig_post(path, **params):
 
 def ig_get(path, **params):
     params["access_token"] = IG_TOKEN
-    return requests.get(f"{GRAPH}/{path}", params=params, timeout=60).json()
+    return com_tentativas(lambda: requests.get(f"{GRAPH}/{path}", params=params, timeout=60).json())
+
+
+def ig_publicar(cid):
+    """Publica sem risco de duplicar: se a conexão cair, pergunta ao Instagram se já saiu antes de tentar de novo."""
+    for i in range(2):
+        try:
+            return ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+        except (requests.RequestException, ValueError) as e:
+            log("conexão caiu ao publicar, conferindo:", e)
+            time.sleep(15)
+            situacao = ig_get(cid, fields="status_code").get("status_code")
+            if situacao == "PUBLISHED":
+                return None
+            if situacao != "FINISHED" or i:
+                raise RuntimeError(f"conexão caiu ao publicar (situação: {situacao}). Confira no perfil antes de tocar em Publicar de novo")
+
+
+def ig_link(mid):
+    """(id, link) do post; sem id (conexão caiu), usa o post mais recente do perfil. Nunca derruba a publicação."""
+    try:
+        if not mid:
+            mid = ig_get(f"{IG_USER}/media", fields="id", limit=1)["data"][0]["id"]
+        return mid, ig_get(mid, fields="permalink").get("permalink", "")
+    except Exception as e:
+        log("publicado, mas sem link:", e)
+        return mid or "", ""
 
 
 def ig_wait(cid, tentativas=30):
@@ -398,14 +442,13 @@ def publicar_carrossel(sha, rels, caption):
     if not cid:
         cid = ig_post(f"{IG_USER}/media", **p)["id"]
     ig_wait(cid)
-    mid = ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
-    return mid, ig_get(mid, fields="permalink").get("permalink", "")
+    return ig_link(ig_publicar(cid))
 
 
 def publicar_story(sha, rel):
     cid = ig_post(f"{IG_USER}/media", image_url=url_publica(sha, rel), media_type="STORIES")["id"]
     ig_wait(cid)
-    return ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+    return ig_publicar(cid)
 
 
 def publicar_reel(sha, rel, caption):
@@ -413,14 +456,13 @@ def publicar_reel(sha, rel, caption):
     cid = ig_post(f"{IG_USER}/media", video_url=url_publica(sha, rel), media_type="REELS",
                   caption=caption, share_to_feed="false")["id"]
     ig_wait(cid, 75)
-    mid = ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
-    return mid, ig_get(mid, fields="permalink").get("permalink", "")
+    return ig_link(ig_publicar(cid))
 
 
 def publicar_story_video(sha, rel):
     cid = ig_post(f"{IG_USER}/media", video_url=url_publica(sha, rel), media_type="STORIES")["id"]
     ig_wait(cid, 75)
-    return ig_post(f"{IG_USER}/media_publish", creation_id=cid)["id"]
+    return ig_publicar(cid)
 
 
 # ---------------------------------------------------------------- fluxos
@@ -481,6 +523,7 @@ def aprovar_post(st, chat, sid, ans):
     mid, link = publicar_carrossel(sha, rels, legenda(ans))
     caso.update(status="publicado", ig=mid, link=link, nome=ans["nome"], especie=ans["especie"],
                 insta=ans["insta"], tipo=ans["tipo"], em=datetime.now(timezone.utc).isoformat()[:10])
+    save_state(st)  # já saiu no feed: daqui pra frente nenhuma falha pode fazer publicar de novo
     aviso = f"✅ Publicado: {link}"
     if (pasta / "story_novo.jpg").exists():
         try:
@@ -787,7 +830,11 @@ def main():
                     aprovar_post(st, chat, sid, ans)
         except Exception as e:
             log("erro", sid, e)
-            tg_text(chat, f"⚠️ Erro no pedido {sid}: {e}\nOs botões continuam valendo, tente de novo depois.")
+            save_state(st)
+            if caso.get("status") == "aguardando":
+                tg_text(chat, f"⚠️ Erro no pedido {sid}: {e}\nOs botões continuam valendo, tente de novo depois.")
+            else:
+                tg_text(chat, f"✅ O pedido {sid} foi concluído, só o aviso que falhou. {caso.get('link', '')}")
         save_state(st)
 
     # 1b) enquadramento enviado por quem fez o pedido
@@ -798,11 +845,17 @@ def main():
         if not aj or not caso or caso.get("ajuste_id") == aj["id"]:
             continue
         ans = answers(subs[sid])
-        if ans["tipo"] == "voltou" or aj["foto"] >= len(ans["fotos"]):
+        if ans["tipo"] == "voltou":
             continue
         try:
+            foto = foto_do_ajuste(sid, ans, aj)
+            if foto is None:
+                caso["ajuste_id"] = aj["id"]
+                tg_text(chat, f"📐 Pedido {sid}: a pessoa ajustou uma foto que não veio no pedido. Continua valendo a arte que já mandei.")
+                save_state(st)
+                continue
             tg_drop_buttons(chat, caso.get("msg"), "📐 A pessoa ajustou a foto. Use a versão nova abaixo.")
-            caso.update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=aj["foto"])
+            caso.update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=foto)
             enviar_previa(st, chat, sid, ans)
         except Exception as e:
             log("erro ajuste", sid, e)
@@ -816,13 +869,17 @@ def main():
         st["casos"][sid] = {"status": "novo"}
         ans = answers(sub)
         aj = ajustes.get(sid)
-        if aj and aj["foto"] < len(ans["fotos"]):
-            st["casos"][sid].update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=aj["foto"])
         try:
+            foto = foto_do_ajuste(sid, ans, aj) if aj and ans["tipo"] != "voltou" else None
+            if foto is not None:
+                st["casos"][sid].update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=foto)
             if ans["tipo"] == "voltou":
                 enviar_previa_voltou(st, chat, sid, ans)
             else:
                 enviar_previa(st, chat, sid, ans)
+        except requests.RequestException as e:
+            log("conexão caiu na prévia, tento de novo na próxima rodada:", sid, e)
+            del st["casos"][sid]
         except Exception as e:
             log("erro previa", sid, e)
             st["casos"][sid] = {"status": "erro"}
