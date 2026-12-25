@@ -84,7 +84,14 @@
    "status": "publicado"
   },
   "e51YM2o": {
-   "msg": 91,
+   "ajuste": [
+    0.5,
+    0.0,
+    1.0
+   ],
+   "ajuste_id": "PRMGpyV",
+   "capa": 0,
+   "msg": 95,
    "status": "aguardando"
   },
   "jedJbd4": {
