@@ -75,7 +75,7 @@
    "link": "https://www.instagram.com/p/DhYACtyDAGM/",
    "msg": 73,
    "nome": "Sofi",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "Z9x28We": {
@@ -86,7 +86,7 @@
   "jedJbd4": {
    "alvo": "Z94vzqv",
    "msg": 86,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "vXk9b5A": {
    "msg": 57,
@@ -94,6 +94,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397665,
+ "offset": 41397666,
  "vivo": "2026-12"
 }
