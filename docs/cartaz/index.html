@@ -30,6 +30,10 @@ p{font-size:16px;line-height:1.4;margin-bottom:8px}
 #minis img{width:60px;height:60px;object-fit:cover;border-radius:10px;border:3px solid transparent;cursor:pointer}
 #minis img.on{border-color:#f27a15}
 #envia{width:100%;border:0;height:190px;margin-top:10px}
+#ov{display:none;position:fixed;inset:0;background:#fffef5;overflow:auto;padding:16px;z-index:9}
+#ov img{display:block;width:100%;max-width:600px;margin:0 auto;-webkit-touch-callout:default}
+#ov p{font-weight:900;text-align:center}
+@media (pointer:coarse){.so-pc{display:none}}
 .erro{color:#b3261e;font-weight:700;margin-top:8px;display:none}
 ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 .nota{font-size:14px;opacity:.75;margin-top:14px}
@@ -84,7 +88,7 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
 @media print{
   @page{size:210mm 297mm;margin:0}
   html,body{margin:0;padding:0;background:#fff;width:794px;height:1123px;overflow:hidden}
-  .ui,.so-tela{display:none!important}
+  .ui,.so-tela,#ov{display:none!important}
   #prev{margin:0!important;width:794px!important;height:1123px!important;box-shadow:none!important}
   .cartaz{transform:none!important}
   .foto{cursor:auto}
@@ -105,9 +109,12 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
   <div id="minis"></div>
   <div class="zoom"><span>Zoom da foto</span><input id="zoom-arte" type="range" min="1" max="3" step="0.05" value="1"></div>
   <button class="btn pri" id="enviar" type="button">Ficou boa! Enviar pro Cadê Meu Pet</button>
+  <p id="falta" style="display:none;margin:14px 0 0"><b>Falta só 1 toque:</b> aperte “Enviar arte” aqui embaixo.</p>
   <iframe id="envia" title="Enviar arte" style="display:none"></iframe>
   <button class="btn sec" id="salvar" type="button">Postar ou salvar a arte</button>
   <button class="btn sec" id="copiar" type="button">Copiar a legenda</button>
+  <button class="btn sec" id="local" type="button" style="display:none">Escolher uma foto do celular</button>
+  <input type="file" id="arq-arte" accept="image/*" hidden>
   <div class="erro" id="erro-arte"></div>
 </div>
 
@@ -124,7 +131,8 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
     <div class="zoom"><span>Zoom da foto</span><input id="zoom" type="range" min="1" max="3" step="0.05" value="1"></div>
     <button class="btn sec" id="trocar" type="button">Escolher outra foto</button>
   </div>
-  <button class="btn pri" id="imprimir" type="button" disabled>Imprimir / salvar em PDF</button>
+  <button class="btn pri" id="imprimir" type="button" disabled>Salvar o cartaz em PDF</button>
+  <button class="btn sec so-pc" type="button" onclick="window.print()">Imprimir agora</button>
   <div class="erro" id="erro"></div>
   <h2>Depois de imprimir</h2>
   <ol>
@@ -132,8 +140,9 @@ ol{margin:8px 0 0 20px;font-size:16px;line-height:1.5}
     <li>Cole o cartaz em postes, padarias, pet shops e clínicas veterinárias perto de onde ele sumiu ou foi visto.</li>
     <li id="li-voltou">Quando ele voltar, é só avisar a gente pelo formulário.</li>
   </ol>
-  <p class="nota">Se o botão não abrir a impressão, use o menu do navegador: Compartilhar → Imprimir.</p>
+  <p class="nota">Sem impressora? Mande o PDF pra uma papelaria ou gráfica pelo WhatsApp.</p>
 </div>
+<div id="ov"><p id="ov-t"></p><img id="ov-img" alt="Imagem pronta"><button class="btn pri" id="ov-x" type="button">Fechar</button></div>
 <input type="file" id="arq" accept="image/*" hidden>
 
 <script>
@@ -2459,6 +2468,13 @@ else ["tipo","nome","especie","sexo","onde","quando","como","destaque","insta","
 // fotos: é o último campo do endereço; pega todos os links, com ou sem codificação do Tally
 function urlsFotos(){
   if (P.has("demo")) return [R.foto];
+  // primeiro procura o formato exato dos links do Tally, decodificando quantas vezes precisar
+  let t = location.search;
+  for (let n = 0; n < 3; n++) {
+    const m = t.match(/https:\/\/storage\.tally\.so\/.+?signature=[0-9a-f]+/gi);
+    if (m) return m.slice(0, 5).map(x => x.trim().replace(/[ +]/g, "%20"));
+    try { t = decodeURIComponent(t); } catch (e) { break; }
+  }
   const i = location.search.indexOf("foto=");
   if (i < 0) return [];
   let bruto = location.search.slice(i + 5);
@@ -2663,7 +2679,7 @@ function estado(temFoto){
   $("#dica").style.display = temFoto ? "block" : "none";
   $("#imprimir").disabled = !temFoto;
 }
-function carregaFoto(src){
+function carregaFoto(src, tent){
   const img = $("#ph");
   $("#erro").style.display = "none";
   img.onload = () => {
@@ -2676,12 +2692,14 @@ function carregaFoto(src){
     aplicaModo(fr >= ff ? "retrato" : "faixa");
   };
   img.onerror = () => {
+    if (/^https:/.test(src) && !tent) return carregaFoto(src + (src.includes("?") ? "&" : "?") + "cb=1", 1);
+    if (/^https:/.test(src) && tent === 1) return carregaFoto(src, 2);
     st.nw = 0; img.removeAttribute("src");
     estado(false);
     const e = $("#erro"); e.style.display = "block";
     e.textContent = "Não consegui abrir essa foto. Toque em “Escolher a foto” e selecione outra do seu celular.";
   };
-  if (/^https:/.test(src)) img.crossOrigin = "anonymous"; else img.removeAttribute("crossorigin");
+  if (/^https:/.test(src) && tent !== 2) img.crossOrigin = "anonymous"; else img.removeAttribute("crossorigin");
   img.src = src;
 }
 function ligaControles(){
@@ -2709,14 +2727,16 @@ function ligaControles(){
     if (a) carregaFoto(URL.createObjectURL(a));
     e.target.value = "";
   });
-  $("#imprimir").addEventListener("click", () => window.print());
+  $("#imprimir").addEventListener("click", salvaCartaz);
+  $("#ov-x").addEventListener("click", () => { $("#ov").style.display = "none"; });
   addEventListener("resize", escala);
 }
 
 // ------------------------------------------------------------ arte do Instagram (mesmas medidas do render.py do robô)
 const FORM_ARTE = "zEeOBR";
 const ar = {modo:"post", px:.5, py:.35, zoom:1, i:-1, fotos:[], fundo:{}, d:null, box:null};
-const carregaImg = u => new Promise((ok, no) => { const i = new Image(); if (/^https:/.test(u)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const carregaUma = u => new Promise((ok, no) => { const i = new Image(); if (/^https:/.test(u)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const carregaImg = u => carregaUma(u).catch(() => carregaUma(u + (u.includes("?") ? "&" : "?") + "cb=1"));
 function fmtCurta(q){ const m = (q || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] : (q || ""); }
 function linhaTxt(c, t, x, topo, alt){            // desenha centrado na altura da linha, como o CSS
   const m = c.measureText(t), a = m.fontBoundingBoxAscent, b = m.fontBoundingBoxDescent;
@@ -2772,6 +2792,9 @@ function desenhaArte(){
     const s = Math.max(766 / f.img.naturalWidth, fh / f.img.naturalHeight) * ar.zoom, w = f.img.naturalWidth * s, h = f.img.naturalHeight * s;
     ar.box.iw = w; ar.box.ih = h;
     c.drawImage(f.img, 157 + (766 - w) * ar.px, fy + (fh - h) * ar.py, w, h);
+  } else {
+    const t = ar.falhou ? "Não consegui abrir a foto" : "Carregando a foto…"; c.font = "700 40px Lato"; c.fillStyle = "#fffef5";
+    linhaTxt(c, t, 540 - c.measureText(t).width / 2, fy + fh / 2 - 25, 50);
   }
   c.restore();
   // nome
@@ -2793,7 +2816,7 @@ function desenhaArte(){
   g.left = 157 / 10.8 + "%"; g.width = 766 / 10.8 + "%"; g.top = fy / H * 100 + "%"; g.height = fh / H * 100 + "%";
 }
 const SID = (P.get("sid") || "").trim(), PODE = /^[A-Za-z0-9]{4,20}$/.test(SID);
-function mudou(){ $("#envia").style.display = "none"; $("#enviar").style.display = PODE ? "block" : "none"; desenhaArte(); }
+function mudou(){ $("#envia").style.display = $("#falta").style.display = "none"; $("#enviar").style.display = PODE && ar.i >= 0 && ar.i < 5 ? "block" : "none"; desenhaArte(); }
 function escolheFoto(i){
   ar.i = i; ar.px = .5; ar.py = .35; ar.zoom = 1; $("#zoom-arte").value = 1;
   document.querySelectorAll("#minis img").forEach(m => m.classList.toggle("on", +m.dataset.i === i));
@@ -2813,18 +2836,117 @@ function avisoArte(t){ const e = $("#erro-arte"); e.textContent = t; e.style.dis
 async function iniciaArte(d, urls){
   ar.d = d;
   const tipo = d.tipo === "desaparecido" ? "desaparecido" : "encontrado";
-  const [post, story, ...fs] = await Promise.all([carregaImg(`post_${tipo}.jpg`).catch(() => null), carregaImg(`story_${tipo}.jpg`).catch(() => null),
-    ...urls.map(u => carregaImg(u).catch(() => null))]);
-  ar.fundo = {post, story}; ar.fotos = fs.map(img => ({img}));
-  const boa = fs.findIndex(Boolean);
-  if (boa < 0 || !post || !story) return;                // foto que o navegador não abre: fica só o cartaz
-  if (document.fonts && document.fonts.load) await Promise.all(["400 60px Paytone", "400 33px Lato", "700 38px Lato"].map(f => document.fonts.load(f))).catch(() => {});
-  if (fs.filter(Boolean).length > 1) fs.forEach((img, i) => {
-    if (!img) return;
-    const m = new Image(); m.src = img.src; m.crossOrigin = "anonymous"; m.alt = "Foto " + (i + 1); m.dataset.i = i; m.onclick = () => escolheFoto(i); $("#minis").appendChild(m);
-  });
   $("#sec-arte").style.display = "block"; $("#h-cartaz").textContent = "2. Seu cartaz pra colar na rua";
-  escolheFoto(boa);
+  $("#enviar").style.display = "none";
+  ligaArte();
+  const fundos = Promise.all(["post", "story"].map(m => carregaImg(`${m}_${tipo}.jpg`).then(i => { ar.fundo[m] = i; }).catch(() => {})));
+  const fontes = document.fonts && document.fonts.load
+    ? Promise.all(["400 60px Paytone", "400 33px Lato", "700 38px Lato"].map(f => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
+  Promise.all([fundos, fontes]).then(desenhaArte);
+  desenhaArte();
+  let boas = 0;
+  for (let i = 0; i < urls.length; i++) {                 // uma de cada vez: a primeira aparece logo
+    let img; try { img = await carregaImg(urls[i]); } catch (e) { continue; }
+    ar.fotos[i] = {img};
+    const m = new Image(); m.crossOrigin = "anonymous"; m.src = img.src; m.alt = "Foto " + (i + 1); m.dataset.i = i; m.onclick = () => escolheFoto(i); $("#minis").appendChild(m);
+    if (!boas++) escolheFoto(i);
+    $("#minis").style.display = boas > 1 ? "flex" : "none";
+  }
+  if (!boas && ar.i < 0) { ar.falhou = true; $("#local").style.display = "block"; desenhaArte(); }
+}
+function mostraImagem(cv, titulo){                        // plano B: qualquer navegador deixa salvar uma imagem segurando o dedo
+  $("#ov-img").src = cv.toDataURL("image/jpeg", .92); $("#ov-t").textContent = titulo; $("#ov").style.display = "block";
+}
+async function entrega(blob, nome, tipo, cv, titulo){
+  const toque = matchMedia("(pointer:coarse)").matches, arq = new File([blob], nome, {type:tipo});
+  if (toque) {
+    if (navigator.canShare && navigator.canShare({files:[arq]})) {
+      try { await navigator.share({files:[arq]}); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    return mostraImagem(cv, titulo);
+  }
+  const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = nome; document.body.appendChild(l); l.click(); l.remove();
+}
+const bytesJpg = (cv, q) => { const b = atob(cv.toDataURL("image/jpeg", q).split(",")[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+
+// ------------------------------------------------------------ cartaz em PDF, sem depender da impressão do navegador
+function cartazCanvas(){
+  const K = 2.4, cv = document.createElement("canvas"); cv.width = 794 * K; cv.height = 1123 * K;
+  const c = cv.getContext("2d"), raiz = $("#cartaz"), r0 = raiz.getBoundingClientRect(), s = st.escala;
+  const R = r => ({x:(r.left - r0.left) / s, y:(r.top - r0.top) / s, w:r.width / s, h:r.height / s});
+  c.scale(K, K); c.fillStyle = "#fff"; c.fillRect(0, 0, 794, 1123); c.textBaseline = "alphabetic";
+  // foto
+  const f = $("#foto"), rf = R(f.getBoundingClientRect()), ph = R($("#ph").getBoundingClientRect());
+  c.save(); c.beginPath(); c.rect(rf.x, rf.y, rf.w, rf.h); c.clip(); c.fillStyle = "#e6e6e6"; c.fillRect(rf.x, rf.y, rf.w, rf.h);
+  if (st.nw) c.drawImage($("#ph"), ph.x, ph.y, ph.w, ph.h); c.restore();
+  const logo = raiz.querySelector(".rod img"), rl = R(logo.getBoundingClientRect()); c.drawImage(logo, rl.x, rl.y, rl.w, rl.h);
+  // bordas
+  raiz.querySelectorAll(".foto,.cx,.col.dir,.tiras").forEach(e => {
+    const q = getComputedStyle(e), r = R(e.getBoundingClientRect());
+    [["Top",r.x,r.y,r.x+r.w,r.y,0,1],["Bottom",r.x,r.y+r.h,r.x+r.w,r.y+r.h,0,-1],["Left",r.x,r.y,r.x,r.y+r.h,1,0],["Right",r.x+r.w,r.y,r.x+r.w,r.y+r.h,-1,0]].forEach(([l,x1,y1,x2,y2,dx,dy]) => {
+      const w = parseFloat(q["border" + l + "Width"]); if (!w || q["border" + l + "Style"] === "none") return;
+      c.lineWidth = w; c.strokeStyle = "#000"; c.setLineDash(q["border" + l + "Style"] === "dashed" ? [7, 5] : []);
+      c.beginPath(); c.moveTo(x1 + dx * w / 2, y1 + dy * w / 2); c.lineTo(x2 + dx * w / 2, y2 + dy * w / 2); c.stroke();
+    });
+  });
+  // tirinhas
+  c.fillStyle = "#000";
+  raiz.querySelectorAll(".tira").forEach((e, i) => {
+    const r = R(e.getBoundingClientRect());
+    if (i) { c.setLineDash([7, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x, 1123); c.stroke(); }
+    c.save(); c.translate(r.x + r.w / 2, r.y + r.h / 2); c.rotate(-Math.PI / 2); c.font = "900 18px Lato";
+    const t = e.textContent, w = c.measureText(t).width, k = Math.min(1, 142 / w); c.scale(k, k); c.fillText(t, -w / 2, 6); c.restore();
+  });
+  c.setLineDash([]);
+  // QR e tesoura
+  raiz.querySelectorAll("svg").forEach(g => {
+    const r = R(g.getBoundingClientRect()), n = g.viewBox.baseVal.width; c.save();
+    if (g.closest(".tes")) { c.fillStyle = "#fff"; c.fillRect(r.x - 2, r.y, r.w + 6, r.h); }
+    c.translate(r.x, r.y); c.scale(r.w / n, r.h / n); c.fillStyle = c.strokeStyle = "#000"; c.lineWidth = 2; c.lineCap = "round";
+    const pt = new Path2D(g.querySelector("path").getAttribute("d"));
+    if (g.closest(".qr")) c.fill(pt); else { c.stroke(pt); g.querySelectorAll("circle").forEach(o => { c.beginPath(); c.arc(o.cx.baseVal.value, o.cy.baseVal.value, 3, 0, 7); c.stroke(); }); }
+    c.restore();
+  });
+  // textos, na posição exata da tela
+  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), rg = document.createRange();
+  while (tw.nextNode()) {
+    const no = tw.currentNode, e = no.parentElement; if (!no.data.trim() || e.closest(".so-tela,.tiras,svg")) continue;
+    const q = getComputedStyle(e), fam = q.fontFamily.split(",")[0], sy = e.classList.contains("fill") ? parseFloat(e.dataset.sy || 1) : 1, cx = e.getBoundingClientRect();
+    c.font = `${q.fontWeight} ${q.fontSize} ${fam}`; c.fillStyle = "#000";
+    const asc = c.measureText("H").fontBoundingBoxAscent, letra = parseFloat(q.letterSpacing) > 0, corta = e.classList.contains("tx") && !!e.closest(".dir");
+    let ult = null, cortou = false;
+    const poe = (a, b) => {
+      rg.setStart(no, a); rg.setEnd(no, b); const rs = [...rg.getClientRects()].filter(x => x.width > 0);
+      if (!rs.length) return;
+      if (rs.length > 1 && b - a > 1) { for (let k = a; k < b; k++) poe(k, k + 1); return; }
+      if (corta && rs[0].bottom > cx.bottom + 4 * s) { cortou = true; return; }
+      const r = R(rs[0]); let t = no.data.slice(a, b); if (q.textTransform === "uppercase") t = t.toUpperCase();
+      c.save(); c.translate(r.x, r.y); c.scale(1, sy); c.fillText(t, 0, asc); c.restore();
+      ult = {x:r.x + c.measureText(t).width, y:r.y + asc};
+    };
+    const re = letra ? /\S/g : /\S+/g; let m; while ((m = re.exec(no.data))) poe(m.index, m.index + m[0].length);
+    if (cortou && ult) c.fillText("…", ult.x, ult.y);
+  }
+  return cv;
+}
+function pdfDe(cv){
+  const jpg = bytesJpg(cv, .9), enc = t => new TextEncoder().encode(t), partes = [], pos = []; let tam = 0;
+  const poe = x => { const u = typeof x === "string" ? enc(x) : x; partes.push(u); tam += u.length; }, obj = t => { pos.push(tam); poe(t); };
+  const des = "q 595.28 0 0 841.89 0 0 cm /I Do Q";
+  poe("%PDF-1.4\n");
+  obj("1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"); obj("2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n");
+  obj("3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>endobj\n");
+  obj(`4 0 obj<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n`); poe(jpg); poe("\nendstream endobj\n");
+  obj(`5 0 obj<</Length ${des.length}>>stream\n${des}\nendstream endobj\n`);
+  const x = tam; poe("xref\n0 6\n0000000000 65535 f \n" + pos.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("") + `trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(partes, {type:"application/pdf"});
+}
+function salvaCartaz(){
+  try { const cv = cartazCanvas(); entrega(pdfDe(cv), "cartaz-cademeupet.pdf", "application/pdf", cv, "Segure o dedo no cartaz e toque em Salvar. Depois é só mandar imprimir em folha A4."); }
+  catch (e) { const x = $("#erro"); x.style.display = "block"; x.textContent = "Não consegui gerar o arquivo. Tire um print do cartaz ou abra esta página no Chrome ou Safari."; }
+}
+
+function ligaArte(){
   const modo = m => { ar.modo = m; $("#m-post").classList.toggle("on", m === "post"); $("#m-story").classList.toggle("on", m === "story"); desenhaArte(); };
   $("#m-post").onclick = () => modo("post"); $("#m-story").onclick = () => modo("story");
   $("#zoom-arte").oninput = e => { ar.zoom = parseFloat(e.target.value); mudou(); };
@@ -2842,16 +2964,19 @@ async function iniciaArte(d, urls){
     const n = v => Math.round(v * 1000);
     const aj = [SID, ar.i, n(ar.px), n(ar.py), n(ar.zoom)].join("_");
     $("#envia").src = `https://tally.so/embed/${FORM_ARTE}?hideTitle=1&transparentBackground=1&alignLeft=1&ajuste=${aj}`;
-    $("#envia").style.display = "block"; $("#enviar").style.display = "none";
+    $("#envia").style.display = $("#falta").style.display = "block"; $("#enviar").style.display = "none";
   };
-  $("#salvar").onclick = () => $("#arte").toBlob(async b => {
-    if (!b) return avisoArte("Não consegui gerar a imagem. Tire um print da arte.");
-    const nome = `cademeupet-${ar.modo}.jpg`, arq = new File([b], nome, {type:"image/jpeg"});
-    if (navigator.canShare && navigator.canShare({files:[arq]}) && matchMedia("(pointer:coarse)").matches) {
-      try { await navigator.share({files:[arq]}); return; } catch (e) { if (e.name === "AbortError") return; }
-    }
-    const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = nome; l.click();
-  }, "image/jpeg", .93);
+  $("#salvar").onclick = () => {
+    if (!ar.fotos[ar.i]) return avisoArte("Espere a foto carregar.");
+    const cv = $("#arte");
+    entrega(new Blob([bytesJpg(cv, .93)], {type:"image/jpeg"}), `cademeupet-${ar.modo}.jpg`, "image/jpeg", cv, "Segure o dedo na arte e toque em Salvar. Depois é só postar.")
+      .catch(() => avisoArte("Não consegui salvar. Tire um print da arte."));
+  };
+  $("#local").onclick = () => $("#arq-arte").click();
+  $("#arq-arte").onchange = async e => {
+    const a = e.target.files && e.target.files[0]; e.target.value = ""; if (!a) return;
+    try { ar.fotos[9] = {img: await carregaUma(URL.createObjectURL(a))}; escolheFoto(9); } catch (x) { avisoArte("Não consegui abrir essa foto. Tente outra."); }
+  };
   $("#copiar").onclick = async () => {
     try { await navigator.clipboard.writeText(textoLegenda()); $("#copiar").textContent = "Legenda copiada ✓"; }
     catch (e) { avisoArte("Não consegui copiar neste navegador."); }
