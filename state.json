@@ -57,8 +57,15 @@
    "tipo": "desaparecido"
   },
   "Z94vzqv": {
+   "em": "2026-12-25",
+   "especie": "Cachorro",
+   "ig": "18423384151084817",
+   "insta": "maris_fnandes",
+   "link": "https://www.instagram.com/p/DhYACtyDAGM/",
    "msg": 73,
-   "status": "aguardando"
+   "nome": "Sofi",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "Z9x28We": {
    "alvo": "J1yO9vX",
@@ -71,6 +78,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397663,
+ "offset": 41397664,
  "vivo": "2026-12"
 }
