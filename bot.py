@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote, urlencode
 
 import requests
 from PIL import ImageDraw, Image, ImageFilter, ImageEnhance, ImageOps
@@ -37,6 +38,7 @@ TG = os.environ["TELEGRAM_TOKEN"]
 TALLY = os.environ["TALLY_API_KEY"]
 IG_TOKEN = os.environ["IG_TOKEN"]
 FORM_ID = os.environ.get("TALLY_FORM_ID", "Kp1oLD")
+PAGINA = "https://cademeupetbtu.github.io/cademeupet-bot/cartaz/"
 FORM_ARTE = "zEeOBR"  # formulário auxiliar: enquadramento da foto escolhido pela pessoa
 IG_USER = os.environ.get("IG_USER_ID", "17841460628568656")
 LOCATION_ID = os.environ.get("IG_LOCATION_ID", "").strip()
@@ -81,9 +83,11 @@ def git_commit_push(msg):
 
 
 def norm_insta(s):
-    s = (s or "").strip().lower()
-    s = re.sub(r"^https?://(www\.)?instagram\.com/", "", s).strip("/")
-    return s.lstrip("@").split("?")[0].strip()
+    """Só o nome do perfil, sem @ (nem repetido), espaços ou link. O @ é posto por quem usa."""
+    s = (s or "").strip().lower().lstrip("@ ")
+    s = re.sub(r"^(https?://)?(www\.|m\.)?instagram\.com/", "", s)
+    s = s.split("?")[0].strip("/@ ")
+    return s.split("/")[0].strip()
 
 
 def fmt_data(s):
@@ -150,7 +154,7 @@ def tg_photos(chat, paths, caption=None):
 
 def tg_drop_buttons(chat, msg_id, note=None):
     if not msg_id:
-        return
+        return tg_text(chat, note) if note else None
     tg("editMessageReplyMarkup", chat_id=chat, message_id=msg_id, reply_markup={"inline_keyboard": []})
     if note:
         tg("sendMessage", chat_id=chat, text=note, reply_to_message_id=msg_id, disable_web_page_preview=True)
@@ -466,6 +470,20 @@ def publicar_story_video(sha, rel):
 
 
 # ---------------------------------------------------------------- fluxos
+def link_ajuste(sid, ans):
+    """Página de ajuste da foto já com tudo preenchido (sem WhatsApp). As fotos vão na mesma ordem do pedido."""
+    q = {"adm": "1", "sid": sid, "tipo": "sumiu" if ans["tipo"] == "desaparecido" else "encontrei", "nome": ans["nome"][:40],
+         "especie": ans["especie"][:20], "sexo": "Fêmea" if ans.get("femea") else "Macho", "onde": ans["onde"][:80],
+         "quando": ans["quando"], "insta": ans["insta"][:40]}
+    url = PAGINA + "?" + urlencode(q) + "&foto="
+    for i, f in enumerate(ans["fotos"][:5]):
+        parte = ("," if i else "") + quote(f, safe="")
+        if len(url) + len(parte) > 2000:
+            break
+        url += parte
+    return url
+
+
 def enviar_previa(st, chat, sid, ans):
     caso = st["casos"][sid]
     fotos = preparar_fotos(sid, ans["fotos"])
@@ -482,14 +500,16 @@ def enviar_previa(st, chat, sid, ans):
     fem = ans.get("femea")
     tipo = ("🔴 DESAPARECIDA" if fem else "🔴 DESAPARECIDO") if ans["tipo"] == "desaparecido" else ("🟢 ENCONTRADA SEM TUTOR" if fem else "🟢 ENCONTRADO SEM TUTOR")
     info = (f"{tipo}  •  pedido {sid}\n"
-            + ("📐 Foto já ajustada por quem pediu\n" if caso.get("ajuste") else "") +
-            f"WhatsApp: {ans['whats'] or '—'} (cartaz: {ans['cartaz'] or '—'})\n\n"
+            + ("📐 Foto ajustada\n" if caso.get("ajuste") else "") +
+            f"WhatsApp: {ans['whats'] or '—'} (cartaz: {ans['cartaz'] or '—'})\n"
+            + (f"Confira se o perfil abre: https://www.instagram.com/{quote(ans['insta'])}/\n" if ans["insta"] else "") + "\n"
             f"LEGENDA:\n{legenda(ans)}")
     botoes = [[{"text": "✅ Publicar", "callback_data": f"a:{sid}"},
                {"text": "❌ Recusar", "callback_data": f"r:{sid}"}]]
     if len(fotos) > 1:
         botoes.append([{"text": f"🔄 Trocar capa ({capa + 1}/{len(fotos)})", "callback_data": f"c:{sid}"}])
-    m = tg_text(chat, info, botoes)
+    ajustar = [{"text": "📐 Ajustar a foto", "url": link_ajuste(sid, ans)}]
+    m = tg_text(chat, info, botoes + [ajustar]) or tg_text(chat, info, botoes)  # se o Telegram recusar o link, vai sem ele
     caso["msg"] = m and m.get("message_id")
     caso["status"] = "aguardando"
 
@@ -532,12 +552,16 @@ def aprovar_post(st, chat, sid, ans):
         except Exception as e:
             log("falha no story do post", sid, e)
             aviso += f"\n⚠️ Story automático falhou: {e}"
-    tg_drop_buttons(chat, caso.get("msg"), aviso)
+    tg_drop_buttons(chat, caso.get("msg"))
+    m = tg_text(chat, aviso + "\nQuando voltar pra casa, toque abaixo: sai um story com a foto que já temos.",
+                [[{"text": "🎉 Voltou pra casa", "callback_data": f"v:{sid}"},
+                  {"text": "⏹ Encerrar", "callback_data": f"e:{sid}"}]])
+    caso["msg_repost"] = m and m.get("message_id")
 
 
-def achar_caso(st, ans):
+def achar_caso(st, ans, situacoes=("publicado",)):
     alvo_i, alvo_n = ans["v_insta"], ans["v_nome"].strip().lower()
-    cands = [(k, c) for k, c in st["casos"].items() if c.get("status") == "publicado" and c.get("tipo") == "desaparecido"]
+    cands = [(k, c) for k, c in st["casos"].items() if c.get("status") in situacoes and c.get("tipo") == "desaparecido"]
     for k, c in sorted(cands, key=lambda kc: kc[1].get("em", ""), reverse=True):
         if alvo_i and c.get("insta") == alvo_i and (not alvo_n or alvo_n in (c.get("nome") or "").lower() or not c.get("nome")):
             return k
@@ -567,6 +591,12 @@ def montar_story(st, sid, ans, alvo):
 def enviar_previa_voltou(st, chat, sid, ans):
     caso = st["casos"][sid]
     alvo = achar_caso(st, ans)
+    ja = None if alvo else achar_caso(st, ans, ("solucionado", "encerrado"))
+    if ja and not ans["v_foto"]:
+        tg_text(chat, f"💛 {nome_caso(st['casos'][ja])} (@{ans['v_insta']}): a pessoa avisou que voltou, mas o caso já estava resolvido e não veio foto. Nada a fazer.")
+        caso["status"] = "ja_resolvido"
+        return
+    alvo = alvo or ja
     if not alvo:
         tg_text(chat, f"💛 Aviso de pet que voltou pra casa: {ans['v_nome'] or '?'} (@{ans['v_insta'] or '?'}).\n"
                       f"Não achei o post correspondente. Confira manualmente.")
@@ -575,7 +605,8 @@ def enviar_previa_voltou(st, chat, sid, ans):
     caso["alvo"] = alvo
     tg_photos(chat, [montar_story(st, sid, ans, alvo)])
     link = st["casos"][alvo].get("link", "")
-    m = tg_text(chat, f"💛 VOLTOU PRA CASA  •  pedido {sid}\nPost original: {link}\nPublicar o story?",
+    aviso = "\nO caso já estava resolvido, mas chegou uma foto nova." if ja else ""
+    m = tg_text(chat, f"💛 VOLTOU PRA CASA  •  pedido {sid}\nPost original: {link}{aviso}\nPublicar o story?",
                 [[{"text": "✅ Publicar story", "callback_data": f"a:{sid}"},
                   {"text": "❌ Recusar", "callback_data": f"r:{sid}"}]])
     caso["msg"] = m and m.get("message_id")
@@ -854,12 +885,23 @@ def main():
                 tg_text(chat, f"📐 Pedido {sid}: a pessoa ajustou uma foto que não veio no pedido. Continua valendo a arte que já mandei.")
                 save_state(st)
                 continue
-            tg_drop_buttons(chat, caso.get("msg"), "📐 A pessoa ajustou a foto. Use a versão nova abaixo.")
+            tg_drop_buttons(chat, caso.get("msg"), "📐 Foto ajustada. Use a versão nova abaixo.")
             caso.update(ajuste_id=aj["id"], ajuste=aj["corte"], capa=foto)
             enviar_previa(st, chat, sid, ans)
         except Exception as e:
             log("erro ajuste", sid, e)
             tg_text(chat, f"⚠️ Erro ao refazer a arte do pedido {sid}: {e}")
+        save_state(st)
+
+    # 1c) avisos de "voltou" que não acharam o post: se agora dá pra ligar a um caso já resolvido, manda a prévia
+    for sid in [k for k, c in st["casos"].items() if c.get("status") == "sem_post" and not c.get("revisto") and k in subs]:
+        caso, ans = st["casos"][sid], answers(subs[sid])
+        caso["revisto"] = True
+        try:
+            if ans["v_foto"] and achar_caso(st, ans, ("publicado", "solucionado", "encerrado")):
+                enviar_previa_voltou(st, chat, sid, ans)
+        except Exception as e:
+            log("erro ao rever aviso", sid, e)
         save_state(st)
 
     # 2) pedidos novos

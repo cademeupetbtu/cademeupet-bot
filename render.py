@@ -75,6 +75,8 @@ CIRC_STORY = """<div class="c" style="width:560px;height:560px;left:-300px;top:-
 <div class="c" style="width:520px;height:520px;right:-250px;top:1480px"></div>
 <div class="c" style="width:460px;height:460px;left:-200px;bottom:-230px"></div>"""
 
+PY_PADRAO = 0.25  # altura do corte quando ninguém ajustou a foto (a página usa o mesmo valor)
+
 def feed_html(d, foto, story=False):
     desap = d["tipo"] == "desaparecido"
     fem = bool(d.get("femea"))
@@ -85,29 +87,29 @@ def feed_html(d, foto, story=False):
     pin, cal = PIN.replace("#F27A15", ic), CAL.replace("#F27A15", ic)
     titulo = d["nome"] if desap else d["especie"]
     cta = "Viu esse pet? Fale com" if desap else "É seu ou sabe de quem é? Fale com"
-    H, ch, top, fh = (1920, 1500, 210, 677) if story else (1350, 1293, 28, 470)
+    H, ch, top, tn, lg = (1920, 1500, 210, 104, 84) if story else (1350, 1293, 28, 92, 72)
     papel = papel_alto(ch) if story else b64(A / "poster.png")
     circulos = CIRC_STORY if story else CIRC_FEED
     return f"""<html><head><style>{CSS_BASE}
 body{{width:1080px;height:{H}px}}
 body{{background:var(--cr) url({b64(A/'parede.jpg')}) center/cover}}
 .card{{position:absolute;left:29px;top:{top}px;width:1022px;height:{ch}px;background:url({papel}) 0 0/100% 100% no-repeat;
-  padding:112px 128px 109px;display:flex;flex-direction:column;align-items:center}}
+  padding:90px 128px 109px;display:flex;flex-direction:column;align-items:center}}
 .card::before{{inset:72px 100px 81px 97px !important}}
-.tag{{{tag_css};font-family:Lilita;font-size:{64 if desap else 54}px;letter-spacing:1px;padding:10px 40px 6px;border-radius:18px;white-space:nowrap}}
-.foto{{margin-top:30px;width:766px;height:{fh}px;border-radius:26px;overflow:hidden;background:var(--br);outline:10px solid {ac};outline-offset:-1px}}
+.tag{{{tag_css};font-family:Lilita;font-size:{64 if desap else 45}px;letter-spacing:1px;padding:10px 40px 6px;border-radius:18px;white-space:nowrap;z-index:2;margin-bottom:-52px;box-shadow:0 6px 16px rgba(49,28,10,.28)}}
+.foto{{flex:1 1 0;min-height:0;width:766px;border-radius:26px;overflow:hidden;background:var(--br);outline:10px solid {ac};outline-offset:-1px}}
 .foto{{position:relative}}
-.foto img{{width:100%;height:100%;object-fit:cover;object-position:center 35%}}
-.nomebox{{width:766px;text-align:center;margin-top:26px}}
-.nome{{font-family:Lilita;font-size:104px;line-height:1;display:inline-block;text-transform:uppercase}}
-.info{{display:flex;gap:40px;margin-top:14px;margin-bottom:28px;font-size:38px;font-weight:700}}
+.foto img{{width:100%;height:100%;object-fit:cover;object-position:center {PY_PADRAO*100:.0f}%}}
+.nomebox{{width:766px;text-align:center;margin-top:30px}}
+.nome{{font-family:Lilita;font-size:{tn}px;line-height:1;display:inline-block;text-transform:uppercase}}
+.info{{display:flex;gap:40px;margin-top:6px;margin-bottom:22px;font-size:38px;font-weight:700}}
 .info span{{display:flex;align-items:center;gap:10px}}
 .info span>*:first-child{{flex:none}}
-.cta{{margin-top:auto;width:766px;background:var(--br);color:var(--cr);border-radius:20px;padding:20px 28px;text-align:center}}
-.cta small{{display:block;font-size:33px;font-weight:400}}
-.cta b{{font-family:Lilita;font-weight:400;font-size:60px;display:inline-block;color:{ac}}}
+.cta{{width:766px;background:var(--br);color:var(--cr);border-radius:20px;padding:12px 28px 10px;text-align:center}}
+.cta small{{display:block;font-size:29px;font-weight:400;line-height:34px}}
+.cta b{{font-family:Lilita;font-weight:400;font-size:52px;line-height:62px;display:inline-block;color:{ac}}}
 .c{{background:{ac} !important}}
-.lg{{height:84px;margin-top:22px}}
+.lg{{height:{lg}px;margin-top:14px}}
 </style></head><body>
 {circulos}
 <div class="card">
