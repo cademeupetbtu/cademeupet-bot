@@ -25,6 +25,11 @@
    "msg": 68,
    "status": "recusado"
   },
+  "5X6VX46": {
+   "alvo": "6DbpeQe",
+   "msg": 120,
+   "status": "aguardando"
+  },
   "6DbpeQe": {
    "em": "2026-12-25",
    "especie": "Cachorro",
