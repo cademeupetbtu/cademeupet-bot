@@ -7,6 +7,7 @@ Roda a cada poucos minutos no GitHub Actions:
 4. Publica no Instagram o que foi aprovado (carrossel ou story).
 Estado fica em state.json (sem telefone, sem dados sensíveis).
 """
+import difflib
 import io
 import json
 import os
@@ -15,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote, urlencode
 
@@ -559,15 +561,35 @@ def aprovar_post(st, chat, sid, ans):
     caso["msg_repost"] = m and m.get("message_id")
 
 
+def simples(s):
+    """Texto em minúsculas, sem acento e sem espaço sobrando, pra comparar nomes."""
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    return " ".join("".join(ch for ch in s if not unicodedata.combining(ch)).split())
+
+
 def achar_caso(st, ans, situacoes=("publicado",)):
-    alvo_i, alvo_n = ans["v_insta"], ans["v_nome"].strip().lower()
+    """Liga o aviso de 'voltou' ao post. Primeiro pelo @; se o @ veio com erro de digitação, pelo nome do pet.
+    Quem usa mostra um alerta quando o @ não bate, e nada sai sem aprovação."""
+    alvo_i, alvo_n = ans["v_insta"], simples(ans["v_nome"])
     cands = [(k, c) for k, c in st["casos"].items() if c.get("status") in situacoes and c.get("tipo") == "desaparecido"]
-    for k, c in sorted(cands, key=lambda kc: kc[1].get("em", ""), reverse=True):
-        if alvo_i and c.get("insta") == alvo_i and (not alvo_n or alvo_n in (c.get("nome") or "").lower() or not c.get("nome")):
+    cands.sort(key=lambda kc: kc[1].get("em", ""), reverse=True)
+    for k, c in cands:
+        if alvo_i and c.get("insta") == alvo_i and (not alvo_n or alvo_n in simples(c.get("nome")) or not c.get("nome")):
             return k
-    for k, c in sorted(cands, key=lambda kc: kc[1].get("em", ""), reverse=True):
+    for k, c in cands:
         if alvo_i and c.get("insta") == alvo_i:
             return k
+
+    def parecido(c):
+        return difflib.SequenceMatcher(None, alvo_i, c.get("insta") or "").ratio() if alvo_i and c.get("insta") else 0
+
+    mesmo_nome = [(k, c) for k, c in cands if alvo_n and simples(c.get("nome")) == alvo_n]
+    quase = [(k, c) for k, c in mesmo_nome if parecido(c) >= 0.8]
+    if quase:
+        return max(quase, key=lambda kc: parecido(kc[1]))[0]
+    # só o nome igual: vale apenas para caso em aberto e sem outro pet com o mesmo nome
+    if len(mesmo_nome) == 1 and mesmo_nome[0][1].get("status") == "publicado":
+        return mesmo_nome[0][0]
     return None
 
 
@@ -606,6 +628,10 @@ def enviar_previa_voltou(st, chat, sid, ans):
     tg_photos(chat, [montar_story(st, sid, ans, alvo)])
     link = st["casos"][alvo].get("link", "")
     aviso = "\nO caso já estava resolvido, mas chegou uma foto nova." if ja else ""
+    insta_post = st["casos"][alvo].get("insta") or ""
+    if insta_post != ans["v_insta"]:
+        aviso += (f"\n⚠️ Achei pelo nome do pet. O @ do aviso ({'@' + ans['v_insta'] if ans['v_insta'] else 'em branco'}) "
+                  f"é diferente do @ do post ({'@' + insta_post if insta_post else 'em branco'}). Confira se é o mesmo.")
     m = tg_text(chat, f"💛 VOLTOU PRA CASA  •  pedido {sid}\nPost original: {link}{aviso}\nPublicar o story?",
                 [[{"text": "✅ Publicar story", "callback_data": f"a:{sid}"},
                   {"text": "❌ Recusar", "callback_data": f"r:{sid}"}]])
@@ -893,12 +919,12 @@ def main():
             tg_text(chat, f"⚠️ Erro ao refazer a arte do pedido {sid}: {e}")
         save_state(st)
 
-    # 1c) avisos de "voltou" que não acharam o post: se agora dá pra ligar a um caso já resolvido, manda a prévia
-    for sid in [k for k, c in st["casos"].items() if c.get("status") == "sem_post" and not c.get("revisto") and k in subs]:
+    # 1c) avisos de "voltou" que não acharam o post: se agora dá pra ligar a um caso, manda a prévia (uma vez só)
+    for sid in [k for k, c in st["casos"].items() if c.get("status") == "sem_post" and c.get("revisto") != 2 and k in subs]:
         caso, ans = st["casos"][sid], answers(subs[sid])
-        caso["revisto"] = True
+        caso["revisto"] = 2
         try:
-            if ans["v_foto"] and achar_caso(st, ans, ("publicado", "solucionado", "encerrado")):
+            if achar_caso(st, ans) or (ans["v_foto"] and achar_caso(st, ans, ("solucionado", "encerrado"))):
                 enviar_previa_voltou(st, chat, sid, ans)
         except Exception as e:
             log("erro ao rever aviso", sid, e)
