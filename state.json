@@ -114,7 +114,7 @@
    "link": "https://www.instagram.com/p/DhY9JeZpaLt/",
    "msg": 95,
    "nome": "Kiara",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "jedJbd4": {
@@ -126,7 +126,7 @@
    "alvo": "e51YM2o",
    "msg": 125,
    "revisto": 2,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "pejko71": {
    "alvo": "NqKMOyO",
@@ -158,6 +158,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397672,
+ "offset": 41397673,
  "vivo": "2026-12"
 }
