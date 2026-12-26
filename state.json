@@ -28,7 +28,7 @@
   "5X6VX46": {
    "alvo": "6DbpeQe",
    "msg": 120,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "6DbpeQe": {
    "em": "2026-12-25",
@@ -38,7 +38,7 @@
    "link": "https://www.instagram.com/p/DhY-IeJDZFG/",
    "msg": 100,
    "nome": "Cacau",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "DqL72X5": {
@@ -152,6 +152,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397671,
+ "offset": 41397672,
  "vivo": "2026-12"
 }
