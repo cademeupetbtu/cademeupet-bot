@@ -125,7 +125,14 @@
    "status": "recusado"
   },
   "yXKdqQx": {
-   "msg": 108,
+   "ajuste": [
+    0.5,
+    0.518,
+    1.0
+   ],
+   "ajuste_id": "RWXVB7d",
+   "capa": 0,
+   "msg": 112,
    "status": "aguardando"
   }
  },
