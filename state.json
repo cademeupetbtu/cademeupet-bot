@@ -121,7 +121,7 @@
    "alvo": "NqKMOyO",
    "msg": 116,
    "revisto": true,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "vXk9b5A": {
    "msg": 57,
@@ -147,6 +147,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397670,
+ "offset": 41397671,
  "vivo": "2026-12"
 }
