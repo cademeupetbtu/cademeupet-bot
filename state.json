@@ -123,8 +123,10 @@
    "status": "publicado"
   },
   "lao4OAv": {
-   "revisto": true,
-   "status": "sem_post"
+   "alvo": "e51YM2o",
+   "msg": 125,
+   "revisto": 2,
+   "status": "aguardando"
   },
   "pejko71": {
    "alvo": "NqKMOyO",
