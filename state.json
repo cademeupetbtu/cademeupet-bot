@@ -71,7 +71,14 @@
    "tipo": "desaparecido"
   },
   "M1kqKXl": {
-   "msg": 135,
+   "ajuste": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "ajuste_id": "rDN1yEv",
+   "capa": 0,
+   "msg": 139,
    "status": "aguardando"
   },
   "NqKMOyO": {
