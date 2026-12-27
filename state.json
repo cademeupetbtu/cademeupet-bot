@@ -157,6 +157,17 @@
    "revisto": true,
    "status": "publicado"
   },
+  "rDNR5bN": {
+   "ajuste": [
+    0.5,
+    0.365,
+    1.0
+   ],
+   "ajuste_id": "aObX9qq",
+   "capa": 0,
+   "msg": 142,
+   "status": "aguardando"
+  },
   "vXk9b5A": {
    "msg": 57,
    "status": "recusado"
