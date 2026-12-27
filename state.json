@@ -165,8 +165,16 @@
    ],
    "ajuste_id": "aObX9qq",
    "capa": 0,
+   "em": "2026-12-27",
+   "especie": "Cachorro",
+   "ig": "18139036084823388",
+   "insta": "danielle_csmc",
+   "link": "https://www.instagram.com/p/DheGhMCl1Hh/",
    "msg": 142,
-   "status": "aguardando"
+   "msg_repost": 144,
+   "nome": "Raika",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "vXk9b5A": {
    "msg": 57,
@@ -192,6 +200,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397674,
+ "offset": 41397675,
  "vivo": "2026-12"
 }
