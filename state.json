@@ -31,8 +31,16 @@
    "status": "publicado"
   },
   "6Db4XDe": {
+   "em": "2026-12-27",
+   "especie": "Cachorro",
+   "ig": "18510360616100681",
+   "insta": "mellogomesdosantos",
+   "link": "https://www.instagram.com/p/Dhb2x1aoRqi/",
    "msg": 130,
-   "status": "aguardando"
+   "msg_repost": 132,
+   "nome": "Penélope",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "6DbpeQe": {
    "em": "2026-12-25",
@@ -162,6 +170,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397673,
+ "offset": 41397674,
  "vivo": "2026-12"
 }
