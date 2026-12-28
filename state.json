@@ -26,8 +26,16 @@
    "status": "recusado"
   },
   "4aWlEBr": {
+   "em": "2026-12-28",
+   "especie": "Gato",
+   "ig": "18355894288252341",
+   "insta": "rej_moraesss",
+   "link": "https://www.instagram.com/p/Dhf48lODQTc/",
    "msg": 165,
-   "status": "aguardando"
+   "msg_repost": 167,
+   "nome": "Simba",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "5X6VX46": {
    "alvo": "6DbpeQe",
@@ -254,6 +262,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397678,
+ "offset": 41397679,
  "vivo": "2026-12"
 }
