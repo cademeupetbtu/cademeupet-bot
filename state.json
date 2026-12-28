@@ -71,7 +71,14 @@
    "status": "recusado"
   },
   "Eqj7jB2": {
-   "msg": 179,
+   "ajuste": [
+    0.5,
+    0.454,
+    1.0
+   ],
+   "ajuste_id": "vX79jeD",
+   "capa": 1,
+   "msg": 185,
    "status": "aguardando"
   },
   "J1yO9vX": {
