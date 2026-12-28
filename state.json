@@ -106,6 +106,17 @@
    "status": "publicado",
    "tipo": "desaparecido"
   },
+  "PRMZ0lQ": {
+   "ajuste": [
+    0.5,
+    0.722,
+    1.0
+   ],
+   "ajuste_id": "Kp7r048",
+   "capa": 0,
+   "msg": 160,
+   "status": "aguardando"
+  },
   "Z94vzqv": {
    "em": "2026-12-25",
    "especie": "Cachorro",
