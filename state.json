@@ -78,8 +78,16 @@
    ],
    "ajuste_id": "vX79jeD",
    "capa": 1,
+   "em": "2026-12-28",
+   "especie": "Gato",
+   "ig": "17919799554501522",
+   "insta": "keehcristina3704",
+   "link": "https://www.instagram.com/p/DhgSOcEj1lm/",
    "msg": 185,
-   "status": "aguardando"
+   "msg_repost": 192,
+   "nome": "Nino",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "J1yO9vX": {
    "capa": 1,
@@ -295,6 +303,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397680,
+ "offset": 41397682,
  "vivo": "2026-12"
 }
