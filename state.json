@@ -114,8 +114,16 @@
    ],
    "ajuste_id": "Kp7r048",
    "capa": 0,
+   "em": "2026-12-28",
+   "especie": "Cachorro",
+   "ig": "17874579255660869",
+   "insta": "andressa",
+   "link": "https://www.instagram.com/p/DhfremXFDFp/",
    "msg": 160,
-   "status": "aguardando"
+   "msg_repost": 162,
+   "nome": "Jade",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "Z94vzqv": {
    "em": "2026-12-25",
@@ -242,6 +250,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397677,
+ "offset": 41397678,
  "vivo": "2026-12"
 }
