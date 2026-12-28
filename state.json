@@ -200,8 +200,16 @@
    "status": "recusado"
   },
   "xVk8Mdy": {
+   "em": "2026-12-28",
+   "especie": "Gato",
+   "ig": "18124026557006976",
+   "insta": "isallobo_",
+   "link": "https://www.instagram.com/p/Dhfnz3QFHWL/",
    "msg": 154,
-   "status": "aguardando"
+   "msg_repost": 156,
+   "nome": "Amora",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "yXKdqQx": {
    "ajuste": [
@@ -223,6 +231,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397676,
+ "offset": 41397677,
  "vivo": "2026-12"
 }
