@@ -84,8 +84,16 @@
   },
   "LDALY9l": {
    "ajuste_id": "o9rLd1O",
+   "em": "2026-12-28",
+   "especie": "Gato",
+   "ig": "18126470389994283",
+   "insta": "saan_rosa",
+   "link": "https://www.instagram.com/p/Dhf-ArnlELD/",
    "msg": 171,
-   "status": "aguardando"
+   "msg_repost": 174,
+   "nome": "Bichuru",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "M1kqKXl": {
    "ajuste": [
@@ -267,6 +275,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397679,
+ "offset": 41397680,
  "vivo": "2026-12"
 }
