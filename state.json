@@ -177,8 +177,16 @@
    ],
    "ajuste_id": "vX794o0",
    "capa": 0,
+   "em": "2026-12-28",
+   "especie": "Cachorro",
+   "ig": "18148673305614149",
+   "insta": "cah arrigo",
+   "link": "https://www.instagram.com/p/DhgSnksHwym/",
    "msg": 198,
-   "status": "aguardando"
+   "msg_repost": 204,
+   "nome": "Helo",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "Z94vzqv": {
    "em": "2026-12-25",
@@ -310,6 +318,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397682,
+ "offset": 41397683,
  "vivo": "2026-12"
 }
