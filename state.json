@@ -170,7 +170,14 @@
    "tipo": "desaparecido"
   },
   "QogQA7A": {
-   "msg": 190,
+   "ajuste": [
+    0.5,
+    0.412,
+    1.0
+   ],
+   "ajuste_id": "vX794o0",
+   "capa": 0,
+   "msg": 198,
    "status": "aguardando"
   },
   "Z94vzqv": {
@@ -215,7 +222,7 @@
   "jedVaa9": {
    "alvo": "rDNR5bN",
    "msg": 187,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "kbD4o2d": {
    "ajuste": [
@@ -264,7 +271,7 @@
    "msg": 142,
    "msg_repost": 144,
    "nome": "Raika",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "vXk9b5A": {
