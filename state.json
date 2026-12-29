@@ -128,7 +128,7 @@
    "ajuste_id": "rDN1yEv",
    "capa": 0,
    "msg": 139,
-   "status": "aguardando"
+   "status": "recusado"
   },
   "NqKMOyO": {
    "em": "2026-12-25",
@@ -342,6 +342,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397685,
+ "offset": 41397686,
  "vivo": "2026-12"
 }
