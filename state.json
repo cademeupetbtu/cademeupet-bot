@@ -276,8 +276,16 @@
    "tipo": "desaparecido"
   },
   "kbDMvWR": {
+   "em": "2026-12-29",
+   "especie": "Gato",
+   "ig": "18034106483874540",
+   "insta": "crismdelima",
+   "link": "https://www.instagram.com/p/Dhihb9UoFYU/",
    "msg": 232,
-   "status": "aguardando"
+   "msg_repost": 234,
+   "nome": "Maria",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "lao4OAv": {
    "alvo": "e51YM2o",
@@ -362,6 +370,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397688,
+ "offset": 41397689,
  "vivo": "2026-12"
 }
