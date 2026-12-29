@@ -194,7 +194,14 @@
    "tipo": "desaparecido"
   },
   "WJGWZpk": {
-   "msg": 211,
+   "ajuste": [
+    0.879,
+    0.25,
+    1.0
+   ],
+   "ajuste_id": "8NvBEbo",
+   "capa": 0,
+   "msg": 215,
    "status": "aguardando"
   },
   "Z94vzqv": {
