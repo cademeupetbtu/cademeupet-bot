@@ -201,8 +201,16 @@
    ],
    "ajuste_id": "8NvBEbo",
    "capa": 0,
+   "em": "2026-12-29",
+   "especie": "Cachorro",
+   "ig": "18454041637181130",
+   "insta": "rosemarquesss__",
+   "link": "https://www.instagram.com/p/Dhg6M5eI6Az/",
    "msg": 215,
-   "status": "aguardando"
+   "msg_repost": 217,
+   "nome": "Maya",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "Z94vzqv": {
    "em": "2026-12-25",
@@ -334,6 +342,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397684,
+ "offset": 41397685,
  "vivo": "2026-12"
 }
