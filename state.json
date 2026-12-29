@@ -282,8 +282,16 @@
    "status": "publicado"
   },
   "laoJd1v": {
+   "em": "2026-12-29",
+   "especie": "Gato",
+   "ig": "18162542443519205",
+   "insta": "maryprocopio",
+   "link": "https://www.instagram.com/p/Dhibr1-jfjm/",
    "msg": 226,
-   "status": "aguardando"
+   "msg_repost": 228,
+   "nome": "Julieta",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "pejko71": {
    "alvo": "NqKMOyO",
@@ -350,6 +358,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397687,
+ "offset": 41397688,
  "vivo": "2026-12"
 }
