@@ -51,7 +51,7 @@
    "msg": 130,
    "msg_repost": 132,
    "nome": "Penélope",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "6DbpeQe": {
@@ -333,7 +333,7 @@
   "vX7QpGD": {
    "alvo": "6Db4XDe",
    "msg": 236,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "vX7kRED": {
    "msg": 222,
@@ -375,6 +375,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397689,
+ "offset": 41397690,
  "vivo": "2026-12"
 }
