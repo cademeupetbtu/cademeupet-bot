@@ -308,7 +308,7 @@
   },
   "vX7kRED": {
    "msg": 222,
-   "status": "aguardando"
+   "status": "recusado"
   },
   "vXk9b5A": {
    "msg": 57,
@@ -346,6 +346,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397686,
+ "offset": 41397687,
  "vivo": "2026-12"
 }
