@@ -78,8 +78,16 @@
    ],
    "ajuste_id": "JqKdZJ7",
    "capa": 0,
+   "em": "2026-12-30",
+   "especie": "Gato",
+   "ig": "18137324401831858",
+   "insta": "zorzettisz",
+   "link": "https://www.instagram.com/p/DhlbCNTmvoR/",
    "msg": 244,
-   "status": "aguardando"
+   "msg_repost": 246,
+   "nome": "Reyna",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "Eqj7jB2": {
    "ajuste": [
@@ -386,6 +394,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397690,
+ "offset": 41397691,
  "vivo": "2026-12"
 }
