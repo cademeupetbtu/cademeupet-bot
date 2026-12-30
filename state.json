@@ -161,8 +161,16 @@
    "tipo": "desaparecido"
   },
   "Oa14A9g": {
+   "em": "2026-12-30",
+   "especie": "Cachorro",
+   "ig": "17885843775651583",
+   "insta": "cristina_1804",
+   "link": "https://www.instagram.com/p/DhlrVBhlhlP/",
    "msg": 249,
-   "status": "aguardando"
+   "msg_repost": 251,
+   "nome": "Sereia",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "PRKQjPQ": {
    "em": "2026-12-08",
@@ -398,6 +406,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397691,
+ "offset": 41397692,
  "vivo": "2026-12"
 }
