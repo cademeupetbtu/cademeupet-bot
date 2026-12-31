@@ -318,6 +318,10 @@
    "status": "publicado",
    "tipo": "desaparecido"
   },
+  "lBDrEAV": {
+   "msg": 255,
+   "status": "aguardando"
+  },
   "lao4OAv": {
    "alvo": "e51YM2o",
    "msg": 125,
