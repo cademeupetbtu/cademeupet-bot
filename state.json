@@ -326,8 +326,16 @@
    ],
    "ajuste_id": "4QXrbEO",
    "capa": 0,
+   "em": "2026-12-31",
+   "especie": "Gato",
+   "ig": "18093565190295505",
+   "insta": "joilsoneprado",
+   "link": "https://www.instagram.com/p/DhndvtopLuY/",
    "msg": 260,
-   "status": "aguardando"
+   "msg_repost": 262,
+   "nome": "Poli",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "lao4OAv": {
    "alvo": "e51YM2o",
@@ -417,6 +425,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397692,
+ "offset": 41397693,
  "vivo": "2026-12"
 }
