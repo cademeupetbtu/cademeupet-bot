@@ -157,8 +157,16 @@
    ],
    "ajuste_id": "Ba4ZkqY",
    "capa": 0,
+   "em": "2027-01-01",
+   "especie": "Cachorro",
+   "ig": "17880424872639582",
+   "insta": "breh_gab",
+   "link": "https://www.instagram.com/p/Dhq7fsVDSkh/",
    "msg": 284,
-   "status": "aguardando"
+   "msg_repost": 286,
+   "nome": "Floquinho",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "NqKMOyO": {
    "em": "2026-12-25",
@@ -460,6 +468,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397695,
+ "offset": 41397696,
  "vivo": "2027-01"
 }
