@@ -205,6 +205,17 @@
    "status": "publicado",
    "tipo": "desaparecido"
   },
+  "PpjAd8P": {
+   "ajuste": [
+    0.5,
+    0.305,
+    1.0
+   ],
+   "ajuste_id": "1XPrANb",
+   "capa": 1,
+   "msg": 267,
+   "status": "aguardando"
+  },
   "QogQA7A": {
    "ajuste": [
     0.5,
