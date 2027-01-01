@@ -150,7 +150,14 @@
    "status": "recusado"
   },
   "MXKLzVX": {
-   "msg": 276,
+   "ajuste": [
+    0.5,
+    0.523,
+    1.0
+   ],
+   "ajuste_id": "prxGB6E",
+   "capa": 0,
+   "msg": 280,
    "status": "aguardando"
   },
   "NqKMOyO": {
