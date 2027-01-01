@@ -246,7 +246,7 @@
   "VGElx5y": {
    "alvo": "lBDrEAV",
    "msg": 271,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "WJGWZpk": {
    "ajuste": [
@@ -358,7 +358,7 @@
    "msg": 260,
    "msg_repost": 262,
    "nome": "Poli",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "lao4OAv": {
@@ -449,6 +449,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397694,
+ "offset": 41397695,
  "vivo": "2027-01"
 }
