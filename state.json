@@ -213,8 +213,16 @@
    ],
    "ajuste_id": "1XPrANb",
    "capa": 1,
+   "em": "2027-01-01",
+   "especie": "Cachorro",
+   "ig": "18132503476675777",
+   "insta": "cademeupetbtu",
+   "link": "https://www.instagram.com/p/DhopC7jD166/",
    "msg": 267,
-   "status": "aguardando"
+   "msg_repost": 269,
+   "nome": "",
+   "status": "publicado",
+   "tipo": "encontrado"
   },
   "QogQA7A": {
    "ajuste": [
@@ -436,6 +444,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397693,
+ "offset": 41397694,
  "vivo": "2027-01"
 }
