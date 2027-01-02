@@ -165,7 +165,7 @@
    "msg": 284,
    "msg_repost": 286,
    "nome": "Floquinho",
-   "status": "publicado",
+   "status": "solucionado",
    "tipo": "desaparecido"
   },
   "NqKMOyO": {
@@ -413,7 +413,7 @@
   "oE6dByX": {
    "alvo": "MXKLzVX",
    "msg": 293,
-   "status": "aguardando"
+   "status": "publicado"
   },
   "pejko71": {
    "alvo": "NqKMOyO",
@@ -485,6 +485,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397697,
+ "offset": 41397698,
  "vivo": "2027-01"
 }
