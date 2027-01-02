@@ -321,8 +321,16 @@
    "tipo": "desaparecido"
   },
   "gajLQrd": {
+   "em": "2027-01-02",
+   "especie": "Cachorro",
+   "ig": "18107165009184425",
+   "insta": "samiitwo",
+   "link": "https://www.instagram.com/p/DhrEqu7jtq6/",
    "msg": 289,
-   "status": "aguardando"
+   "msg_repost": 291,
+   "nome": "Maia",
+   "status": "publicado",
+   "tipo": "desaparecido"
   },
   "jedJbd4": {
    "alvo": "Z94vzqv",
@@ -472,6 +480,6 @@
   }
  },
  "chat": 9232607820,
- "offset": 41397696,
+ "offset": 41397697,
  "vivo": "2027-01"
 }
